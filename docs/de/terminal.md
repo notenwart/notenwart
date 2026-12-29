@@ -57,4 +57,4 @@ Zeile öffnet sie.
 
 Niemand wird ohne eine Rückfrage mit Namen entfernt.
 
-Es spricht Deutsch, wenn das Terminal es tut (`LANG=de_DE.UTF-8`), sonst Englisch. `NO_COLOR=1` schaltet die Farben ab.
+Es spricht Deutsch oder Polnisch, wenn das Terminal es tut (`LANG=de_DE.UTF-8`, `LANG=pl_PL.UTF-8`), sonst Englisch. `NO_COLOR=1` schaltet die Farben ab.

@@ -34,7 +34,7 @@ Dein Bild sehen nur Leitungen und die Notenverwaltung, und nur, wenn deine Einri
 
 ## Sprache und Farben
 
-Oben rechts wechselst du zwischen Deutsch und Englisch und zwischen hell, dunkel und den Farben deines Geräts. Das Gerät merkt
+Oben rechts wechselst du zwischen Deutsch, Englisch und Polnisch sowie zwischen hell, dunkel und den Farben deines Geräts. Das Gerät merkt
 sich beides.
 
 ## Als App auf dem Startbildschirm

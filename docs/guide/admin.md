@@ -44,7 +44,7 @@ the person chooses a password. Give it to them only: whoever has it has the acco
 symbol in the row makes a new one. notenwart sends no mail for this.
 
 **Many at once:** *Import from a table* takes a CSV file from Excel, LibreOffice or Numbers with the columns Name and Email and,
-if you like, Role, Ensemble, Instrument and Part, in English or German; *Download a template* has them. One row for each person
+if you like, Role, Ensemble, Instrument and Part, in English, German or Polish; *Download a template* has them. One row for each person
 and ensemble, at most 2000. Every row is checked first, and nothing is imported unless all are right. Ensembles that are not
 there are made. The links come as a file – only then, so save it.
 

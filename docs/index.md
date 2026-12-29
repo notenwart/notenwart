@@ -15,7 +15,7 @@ and given to ensembles; everyone sees the parts they play – on a phone, a tabl
 Works, parts and ensembles, programmes with a running order, markings of one's own and for everyone, recordings to practise with,
 loans of printed parts, guest links for substitutes. All of it is in the one program, for every server.
 
-[Handbuch auf Deutsch]({{ '/de/' | relative_url }}){: .btn } [User guide]({{ '/guide/' | relative_url }}){: .btn }
+[Handbuch auf Deutsch]({{ '/de/' | relative_url }}){: .btn } [Podręcznik po polsku]({{ '/pl/' | relative_url }}){: .btn } [User guide]({{ '/guide/' | relative_url }}){: .btn }
 
 ![My music: an ensemble with a programme and the parts of one member]({{ '/assets/screenshots/my-music-en.png' | relative_url }})
 
@@ -23,6 +23,7 @@ loans of printed parts, guest links for substitutes. All of it is in the one pro
 |---|---|
 | [User guide]({{ '/guide/' | relative_url }}) | playing, leading an ensemble, looking after the library, administration |
 | [Handbuch auf Deutsch]({{ '/de/' | relative_url }}) | dasselbe auf Deutsch |
+| [Podręcznik po polsku]({{ '/pl/' | relative_url }}) | to samo po polsku |
 | [Running a server]({{ '/operations/' | relative_url }}) | installing, HTTPS, updating, backup and restoring |
 | [Configuration]({{ '/configuration/' | relative_url }}) | every setting |
 | [API]({{ '/api/' | relative_url }}) | the HTTP API and its OpenAPI description |

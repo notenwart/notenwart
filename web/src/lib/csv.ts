@@ -67,22 +67,30 @@ export interface PersonRow {
 type Column =
 	'name' | 'firstName' | 'lastName' | 'email' | 'role' | 'ensemble' | 'instrument' | 'voice';
 
-/** Header names in English and German, compared without case, spaces and punctuation. */
+/** Header names in English, German and Polish, compared without case, spaces and punctuation. */
 const headers: Record<string, Column> = {
 	name: 'name',
 	fullname: 'name',
 	vollername: 'name',
+	imięinazwisko: 'name',
+	imieinazwisko: 'name',
+	nazwa: 'name',
 	firstname: 'firstName',
 	vorname: 'firstName',
+	imię: 'firstName',
+	imie: 'firstName',
 	lastname: 'lastName',
 	surname: 'lastName',
 	nachname: 'lastName',
 	familienname: 'lastName',
+	nazwisko: 'lastName',
 	email: 'email',
 	mail: 'email',
 	emailadresse: 'email',
+	adresemail: 'email',
 	role: 'role',
 	rolle: 'role',
+	rola: 'role',
 	ensemble: 'ensemble',
 	group: 'ensemble',
 	gruppe: 'ensemble',
@@ -90,12 +98,26 @@ const headers: Record<string, Column> = {
 	klasse: 'ensemble',
 	class: 'ensemble',
 	orchester: 'ensemble',
+	zespół: 'ensemble',
+	zespol: 'ensemble',
+	orkiestra: 'ensemble',
+	chór: 'ensemble',
+	chor: 'ensemble',
+	grupa: 'ensemble',
+	klasa: 'ensemble',
 	instrument: 'instrument',
 	voice: 'voice',
 	part: 'voice',
 	partnumber: 'voice',
 	stimme: 'voice',
-	stimmnummer: 'voice'
+	stimmnummer: 'voice',
+	głos: 'voice',
+	glos: 'voice',
+	partia: 'voice',
+	numergłosu: 'voice',
+	numerglosu: 'voice',
+	nrgłosu: 'voice',
+	nrglosu: 'voice'
 };
 
 export interface Table {

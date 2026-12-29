@@ -5483,7 +5483,8 @@
         "description": "The language of the library: of its instruments, roles and groups.",
         "enum": [
           "en",
-          "de"
+          "de",
+          "pl"
         ]
       },
       "LayerView": {
@@ -7303,7 +7304,7 @@
               "string",
               "null"
             ],
-            "description": "`member`, `leader`, `library` or `admin`, also in German; member if it is missing."
+            "description": "`member`, `leader`, `library` or `admin`, also in German and Polish; member if it is missing."
           }
         }
       },

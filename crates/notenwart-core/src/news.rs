@@ -15,13 +15,16 @@ pub fn parts(language: Language, ensemble: &str, works: &[(String, Vec<String>)]
         lines.push(match language {
             Language::English => format!("and {more} more"),
             Language::German => format!("und {more} weitere"),
+            Language::Polish => format!("i jeszcze {more}"),
         });
     }
     let title = match (language, works) {
         (Language::English, [(title, _)]) => format!("New music in {ensemble}: {title}"),
         (Language::German, [(title, _)]) => format!("Neue Noten in {ensemble}: {title}"),
+        (Language::Polish, [(title, _)]) => format!("Nowe nuty w zespole {ensemble}: {title}"),
         (Language::English, _) => format!("New music in {ensemble}: {} works", works.len()),
         (Language::German, _) => format!("Neue Noten in {ensemble}: {} Werke", works.len()),
+        (Language::Polish, _) => format!("Nowe nuty w zespole {ensemble}: {} utworów", works.len()),
     };
     (title, lines.join("\n"))
 }
@@ -41,6 +44,7 @@ pub fn programme(
     match language {
         Language::English => (format!("{ensemble}: {name}"), format!("{about}The programme is new or has changed.")),
         Language::German => (format!("{ensemble}: {name}"), format!("{about}Das Programm ist neu oder geändert.")),
+        Language::Polish => (format!("{ensemble}: {name}"), format!("{about}Program jest nowy lub został zmieniony.")),
     }
 }
 
@@ -54,6 +58,10 @@ pub fn markings(language: Language, ensemble: &str, work: &str, part: &str) -> (
         Language::German => (
             format!("Neue Eintragungen: {work}"),
             format!("Die Leitung von {ensemble} hat in „{part}“ etwas für alle eingetragen, die das spielen."),
+        ),
+        Language::Polish => (
+            format!("Nowe oznaczenia: {work}"),
+            format!("Prowadzący zespołu {ensemble} dodali oznaczenia w głosie „{part}” dla wszystkich grających."),
         ),
     }
 }

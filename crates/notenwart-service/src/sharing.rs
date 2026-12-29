@@ -441,6 +441,7 @@ fn group_name(ensemble: &str, instrument: Option<&str>, number: Option<i16>, lan
         (Some(instrument), Some(number)) => format!("{instrument} {number}"),
         (Some(instrument), None) => instrument.to_owned(),
         (None, _) if language == Language::German => "Leitung".to_owned(),
+        (None, _) if language == Language::Polish => "Prowadzący".to_owned(),
         (None, _) => "Leaders".to_owned(),
     };
     // Whom it is of counts more than the end of a long name.

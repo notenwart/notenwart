@@ -33,8 +33,8 @@ Your picture is shown to leaders and the library staff only, and only if your or
 
 ## Language and colours
 
-At the top right you switch between English and German, and between light, dark and the colours of your device. The device
-remembers both.
+At the top right you switch between English, German and Polish, and between light, dark and the colours of your device. The
+device remembers both.
 
 ## As an app on your home screen
 

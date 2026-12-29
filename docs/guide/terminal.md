@@ -55,4 +55,4 @@ The keys that do something are at the bottom. A click does what the key or the r
 
 Nobody is removed without a question with their name.
 
-It speaks German if the terminal does (`LANG=de_DE.UTF-8`), otherwise English. `NO_COLOR=1` turns the colours off.
+It speaks German or Polish if the terminal does (`LANG=de_DE.UTF-8`, `LANG=pl_PL.UTF-8`), otherwise English. `NO_COLOR=1` turns the colours off.

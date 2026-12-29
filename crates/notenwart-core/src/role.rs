@@ -30,13 +30,13 @@ impl Role {
         Self::ALL.into_iter().find(|role| role.id() == id)
     }
 
-    /// As people write it in a table, in English or German; nothing means member.
+    /// As people write it in a table, in English, German or Polish; nothing means member.
     pub fn read(text: &str) -> Option<Self> {
         Some(match text.trim().to_lowercase().as_str() {
-            "" | "member" | "mitglied" => Self::Member,
-            "leader" | "leitung" => Self::Leader,
-            "library" | "librarian" | "notenverwaltung" => Self::Library,
-            "admin" => Self::Admin,
+            "" | "member" | "mitglied" | "członek" | "czlonek" => Self::Member,
+            "leader" | "leitung" | "prowadzący" | "prowadzacy" => Self::Leader,
+            "library" | "librarian" | "notenverwaltung" | "bibliotekarz" | "biblioteka" => Self::Library,
+            "admin" | "administrator" => Self::Admin,
             _ => return None,
         })
     }
@@ -61,6 +61,9 @@ mod tests {
         assert_eq!(Role::read(""), Some(Role::Member));
         assert_eq!(Role::read(" Leitung "), Some(Role::Leader));
         assert_eq!(Role::read("Notenverwaltung"), Some(Role::Library));
+        assert_eq!(Role::read("Bibliotekarz"), Some(Role::Library));
+        assert_eq!(Role::read("Prowadzący"), Some(Role::Leader));
+        assert_eq!(Role::read("Członek"), Some(Role::Member));
         assert_eq!(Role::read("ADMIN"), Some(Role::Admin));
         assert_eq!(Role::read("Dirigent"), None);
         for role in Role::ALL {

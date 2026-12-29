@@ -4,6 +4,7 @@ export const de: Record<string, string> = {
 	'Colours: as on this device': 'Farben: wie auf diesem Gerät',
 	'Colours: light': 'Farben: hell',
 	'Colours: dark': 'Farben: dunkel',
+	'Language': 'Sprache',
 	'Menu': 'Menü',
 	'Overview': 'Übersicht',
 	'Library': 'Bibliothek',

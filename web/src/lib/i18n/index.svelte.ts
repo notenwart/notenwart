@@ -2,22 +2,29 @@
 // UI translations. Source strings are English and double as keys: t('Sign in'). Placeholders: t('Hello {name}', {name}).
 // Missing translations fall back to English. The locale follows the browser until the user picks one.
 import { de } from './de.js';
+import { pl } from './pl.js';
 
-export type Locale = 'en' | 'de';
-export const locales: Record<Locale, string> = { de: 'Deutsch', en: 'English' };
+export type Locale = 'en' | 'de' | 'pl';
+export const locales: Record<Locale, string> = { de: 'Deutsch', en: 'English', pl: 'Polski' };
 
 const KEY = 'notenwart.locale';
-const dictionaries: Record<Locale, Record<string, string>> = { en: {}, de };
+const dictionaries: Record<Locale, Record<string, string>> = { en: {}, de, pl };
 
 function initial(): Locale {
 	try {
 		const stored = localStorage.getItem(KEY);
-		if (stored === 'de' || stored === 'en') return stored;
+		if (stored === 'de' || stored === 'en' || stored === 'pl') return stored;
 	} catch {
 		// Private mode: follow the browser.
 	}
 	if (typeof navigator === 'undefined') return 'en';
-	return navigator.languages?.some((l) => l.toLowerCase().startsWith('de')) ? 'de' : 'en';
+	for (const lang of navigator.languages ?? []) {
+		const code = lang.toLowerCase();
+		if (code.startsWith('de')) return 'de';
+		if (code.startsWith('pl')) return 'pl';
+		if (code.startsWith('en')) return 'en';
+	}
+	return 'en';
 }
 
 export const i18n = $state<{ locale: Locale }>({ locale: initial() });

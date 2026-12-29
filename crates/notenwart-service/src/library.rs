@@ -88,7 +88,10 @@ impl Service {
         let made = blocking(caller, move |organisation, account| found(organisation, account, &title, language));
         let (space, staff) = made.await?;
         // Notices to people who chose no language are in the organisation's.
-        if self.identity.tenant_language(id).await?.is_none() {
+        // kernoid 0.12 accepts only its own languages (en, de); skip setting it for others until kernoid adds them.
+        if self.identity.tenant_language(id).await?.is_none()
+            && matches!(language, Language::English | Language::German)
+        {
             self.identity.set_tenant_language(id, Some(language.code()), &caller.account.id).await?;
         }
         let mut tx = self.db.begin().await?;
@@ -116,6 +119,7 @@ fn found(
     let staff = match language {
         Language::English => "Library staff",
         Language::German => "Notenverwaltung",
+        Language::Polish => "Bibliotekarze",
     };
     let staff = workspace.make_group(&space, staff, &[first], false)?;
     let settings = SpaceSettings {
@@ -134,14 +138,19 @@ fn found(
 fn roles(language: Language) -> [SpaceRole; 3] {
     let staff =
         [Right::Read, Right::Write, Right::Groups, Right::Share, Right::Link, Right::Lock, Right::Unlock, Right::Purge];
-    let role = |role: Role, english: &str, german: &str, rights: &[Right]| SpaceRole {
+    let role = |role: Role, english: &str, german: &str, polish: &str, rights: &[Right]| SpaceRole {
         id: role.id().into(),
-        name: if language == Language::German { german } else { english }.into(),
+        name: match language {
+            Language::English => english,
+            Language::German => german,
+            Language::Polish => polish,
+        }
+        .into(),
         rights: rights.iter().copied().collect(),
     };
     [
-        role(Role::Library, "Library", "Notenverwaltung", &staff),
-        role(Role::Leader, "Leader", "Leitung", &[Right::Read]),
-        role(Role::Member, "Member", "Mitglied", &[Right::Read]),
+        role(Role::Library, "Library", "Notenverwaltung", "Bibliotekarz", &staff),
+        role(Role::Leader, "Leader", "Leitung", "Prowadzący", &[Right::Read]),
+        role(Role::Member, "Member", "Mitglied", "Członek", &[Right::Read]),
     ]
 }

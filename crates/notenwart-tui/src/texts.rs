@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The texts of the console in English and German, the English one being the key, as in the web app. The web app's own
+//! The texts of the console in English, German and Polish, the English one being the key, as in the web app. The web app's own
 //! translations are a TypeScript file outside this crate, which a published crate could not bring along: what both say is
 //! said with the same words, and a test compares them.
 
@@ -8,25 +8,33 @@
 pub enum Texts {
     English,
     German,
+    Polish,
 }
 
 impl Texts {
-    /// The language the environment asks for (`LC_ALL`, `LC_MESSAGES`, `LANG`); English for all but German.
+    /// The language the environment asks for (`LC_ALL`, `LC_MESSAGES`, `LANG`); English when unsupported.
     pub fn detect() -> Self {
         let set = |name| std::env::var(name).ok().filter(|value| !value.is_empty());
         Self::of(&["LC_ALL", "LC_MESSAGES", "LANG"].into_iter().find_map(set).unwrap_or_default())
     }
 
-    /// Of a locale, `de_DE.UTF-8`.
+    /// Of a locale, `de_DE.UTF-8` or `pl_PL.UTF-8`.
     pub fn of(locale: &str) -> Self {
         let language = locale.split(['_', '-', '.', '@']).next().unwrap_or_default();
-        if language.eq_ignore_ascii_case("de") { Self::German } else { Self::English }
+        if language.eq_ignore_ascii_case("de") {
+            Self::German
+        } else if language.eq_ignore_ascii_case("pl") {
+            Self::Polish
+        } else {
+            Self::English
+        }
     }
 
     pub fn get(self, english: &'static str) -> &'static str {
         match self {
             Self::English => english,
             Self::German => GERMAN.iter().find(|(key, _)| *key == english).map_or(english, |(_, german)| german),
+            Self::Polish => POLISH.iter().find(|(key, _)| *key == english).map_or(english, |(_, polish)| polish),
         }
     }
 
@@ -275,13 +283,201 @@ const GERMAN: &[(&str, &str)] = &[
     ),
 ];
 
+const POLISH: &[(&str, &str)] = &[
+    ("Overview", "Przegląd"),
+    ("People", "Osoby"),
+    ("Ensembles", "Zespoły"),
+    ("Works", "Utwory"),
+    ("My music", "Moja muzyka"),
+    ("Admin", "Admin"),
+    ("Library staff", "Bibliotekarz"),
+    ("Leader", "Prowadzący"),
+    ("Member", "Członek"),
+    ("Name", "Nazwa"),
+    ("Email", "Email"),
+    ("Role", "Funkcja"),
+    ("Composer", "Kompozytor"),
+    ("Arranger", "Aranżer"),
+    ("Lyricist", "Autor tekstu"),
+    ("Publisher", "Wydawca"),
+    ("Instrumentation", "Obsada"),
+    ("Place in the archive", "Miejsce w archiwum"),
+    ("Tags", "Znaczniki"),
+    ("Notes", "Uwagi"),
+    ("Members", "Członkowie"),
+    ("Files", "Pliki"),
+    ("Parts", "Głosy"),
+    ("Ensemble", "Zespół"),
+    ("deactivated", "dezaktywowane"),
+    ("optional", "opcjonalne"),
+    ("Setting up", "Konfiguracja"),
+    ("Everything is set up.", "Wszystko skonfigurowane."),
+    ("{done} of {total} steps done.", "Wykonano {done} z {total} kroków."),
+    (
+        "People: {people} · Ensembles: {ensembles} · Works: {works} · Parts: {parts} · Recordings: {recordings}",
+        "Osoby: {people} · Zespoły: {ensembles} · Utwory: {works} · Głosy: {parts} · Nagrania: {recordings}",
+    ),
+    ("Logo", "Logo"),
+    ("Check the instruments", "Sprawdź instrumenty"),
+    ("Create the ensembles", "Utwórz zespoły"),
+    ("Add people", "Dodaj osoby"),
+    ("Bring in the music", "Wprowadź nuty"),
+    ("Try a notice", "Wypróbuj powiadomienie"),
+    ("Back up regularly", "Regularnie rób kopie zapasowe"),
+    ("{n} member", "{n} członek"),
+    ("{n} members", "{n} członków"),
+    ("{n} work", "{n} utwór"),
+    ("{n} works", "{n} utworów"),
+    ("{n} part", "{n} głos"),
+    ("{n} parts", "{n} głosów"),
+    ("{n} page", "{n} strona"),
+    ("{n} pages", "{n} stron"),
+    ("No matches", "Brak wyników"),
+    ("No people yet.", "Jeszcze nie ma osób."),
+    ("No ensembles yet.", "Jeszcze nie ma zespołów."),
+    ("You are not in an ensemble yet.", "Nie jesteś jeszcze w zespole."),
+    ("No works yet.", "Jeszcze nie ma utworów."),
+    ("Link to choose a password", "Link do ustawienia hasła"),
+    (
+        "{name} chooses a password with this link. Give it to them only: whoever has it has the account.",
+        "Za pomocą tego linku {name} ustawi hasło. Przekaż go wyłącznie tej osobie: kto go ma, ma dostęp do konta.",
+    ),
+    ("Works once, until {date}.", "Działa jednorazowo, do {date}."),
+    ("Added. They sign in as before.", "Dodano. Loguje się tak jak wcześniej."),
+    ("Remove {name} from the library?", "Usunąć osobę {name} z biblioteki?"),
+    (
+        "They leave all ensembles here. Their account stays with the organisation.",
+        "Opuszcza wszystkie zespoły w bibliotece. Jej konto w organizacji pozostaje.",
+    ),
+    (
+        "You are not in the library of your organisation. Ask one of its admins to add you.",
+        "Nie należysz do biblioteki swojej organizacji. Poproś jednego z administratorów o dodanie.",
+    ),
+    ("The organisation has no library yet.", "Organizacja nie ma jeszcze biblioteki."),
+    ("You are not in the library of your organisation.", "Nie należysz do biblioteki swojej organizacji."),
+    ("Only admins may do this.", "Mogą to robić tylko administratorzy."),
+    ("Only admins and the library role may do this.", "Mogą to robić tylko administratorzy i bibliotekarze."),
+    ("Only an administrator of the organisation may do this.", "Może to zrobić tylko administrator organizacji."),
+    (
+        "This person has signed in before. A new link to choose a password takes the right to manage the accounts of the organisation.",
+        "Ta osoba już się wcześniej logowała. Wygenerowanie nowego linku do ustawienia hasła wymaga uprawnień do zarządzania kontami organizacji.",
+    ),
+    ("This account has rights you do not have.", "To konto ma uprawnienia, których nie posiadasz."),
+    (
+        "The library needs an admin: give someone else the role first.",
+        "Biblioteka potrzebuje administratora: najpierw nadaj tę rolę komuś innemu.",
+    ),
+    ("You cannot take yourself out of the library.", "Nie możesz usunąć siebie z biblioteki."),
+    ("This person is not in the library any more.", "Tej osoby nie ma już w bibliotece."),
+    ("This person is in the library already.", "Ta osoba jest już w bibliotece."),
+    ("A name has 1 to 120 characters.", "Nazwa musi mieć od 1 do 120 znaków."),
+    ("This is not an email address.", "To nie jest prawidłowy adres e-mail."),
+    (
+        "This address is in use at this server by somebody else.",
+        "Ten adres jest już używany na tym serwerze przez kogoś innego.",
+    ),
+    (
+        "Only admins, the library staff and leaders may see this.",
+        "Mogą to zobaczyć tylko administratorzy, bibliotekarze i prowadzący.",
+    ),
+    ("There is no such work any more.", "Tego utworu już nie ma."),
+    ("There is no such ensemble, or you are not in it.", "Taki zespół nie istnieje albo do niego nie należysz."),
+    ("Library", "Biblioteka"),
+    ("Server", "Serwer"),
+    ("Signed in as", "Zalogowano jako"),
+    ("Largest upload", "Największy plik"),
+    ("Reads scans", "Czyta skany"),
+    ("AI", "AI"),
+    ("yes", "tak"),
+    ("no", "nie"),
+    ("{name} has the role {role} now.", "{name} ma teraz rolę {role}."),
+    ("{name} is not in the library any more.", "Osoby {name} nie ma już w bibliotece."),
+    ("Role of {name}", "Funkcja: {name}"),
+    ("New person", "Nowa osoba"),
+    ("Working …", "Przetwarzanie …"),
+    ("Search", "Szukaj"),
+    ("leads", "prowadzi"),
+    ("search", "szukaj"),
+    ("new", "nowa"),
+    ("role", "rola"),
+    ("link", "link"),
+    ("remove", "usuń"),
+    ("open", "otwórz"),
+    ("back", "wstecz"),
+    ("add", "dodaj"),
+    ("next field", "następne pole"),
+    ("cancel", "anuluj"),
+    ("change", "zmień"),
+    ("keep", "zachowaj"),
+    ("mouse", "mysz"),
+    ("mouse off", "wyłącz mysz"),
+    ("quit", "wyjdź"),
+    ("enter", "Enter"),
+    ("esc", "Esc"),
+    ("tab", "Tab"),
+    ("notenwart tui needs a terminal.", "notenwart tui wymaga terminala."),
+    ("notenwart at {server}", "notenwart na {server}"),
+    ("Email: ", "Email: "),
+    ("Password (not shown): ", "Hasło (niewidoczne): "),
+    (
+        "Code of your authenticator app, or a recovery code (not shown): ",
+        "Kod z aplikacji uwierzytelniającej lub kod zapasowy (niewidoczny): ",
+    ),
+    ("This code is wrong.", "Ten kod jest nieprawidłowy."),
+    (
+        "The address or the password is wrong. An account that has only a passkey or single sign-on signs in to the web app, or chooses a password there first.",
+        "Nieprawidłowy adres lub hasło. Konto z samym kluczem dostępu lub SSO loguje się przez aplikację webową albo najpierw ustawia tam hasło.",
+    ),
+    (
+        "The second factor of this account is a passkey, and that takes a browser: use {server}/notenwart/, or add an authenticator app to your account there.",
+        "Drugim składnikiem tego konta jest klucz dostępu, który wymaga przeglądarki: użyj {server}/notenwart/ albo dodaj tam aplikację uwierzytelniającą.",
+    ),
+    (
+        "Your organisation asks for a second factor, and this account has none yet. Set one up at {server}/notenwart/ first.",
+        "Twoja organizacja wymaga uwierzytelniania dwuskładnikowego, a to konto jeszcze go nie ma. Skonfiguruj je najpierw pod {server}/notenwart/.",
+    ),
+    ("Your session is over. Sign in again to go on.", "Twoja sesja wygasła. Zaloguj się ponownie, aby kontynuować."),
+    (
+        "Signed in again. What you did last may not have been done: do it again.",
+        "Zalogowano ponownie. Ostatnia operacja mogła się nie wykonać — powtórz ją.",
+    ),
+    (
+        "Could not sign out: {why} The session ends by itself within eight hours, or in the account settings of the web app.",
+        "Nie udało się wylogować: {why} Sesja wygaśnie samoczynnie w ciągu ośmiu godzin lub w ustawieniach konta w aplikacji webowej.",
+    ),
+    ("Too many attempts. Try again in {n} minutes.", "Zbyt wiele prób. Spróbuj ponownie za {n} min."),
+    ("Too many attempts. Try again later.", "Zbyt wiele prób. Spróbuj ponownie później."),
+    ("This account is deactivated.", "To konto jest dezaktywowane."),
+    (
+        "“{server}” is no address of a server. It begins with https://; http:// works only for this computer (localhost).",
+        "„{server}” nie jest adresem serwera. Adres zaczyna się od https://; http:// działa tylko dla tego komputera (localhost).",
+    ),
+    (
+        "The certificate of {server} cannot be trusted. Nothing was sent.",
+        "Certyfikat serwera {server} nie jest zaufany. Nic nie zostało wysłane.",
+    ),
+    ("{server} takes too long to answer. Try again.", "Serwer {server} odpowiada zbyt wolno. Spróbuj ponownie."),
+    (
+        "{server} does not answer. Is the address right, and does the server run?",
+        "Serwer {server} nie odpowiada. Czy adres jest poprawny i czy serwer działa?",
+    ),
+    (
+        "At {server} there is no notenwart, or one this program does not fit.",
+        "Pod adresem {server} nie ma instancji notenwart albo jej wersja nie pasuje do tego programu.",
+    ),
+    (
+        "Something went wrong at the server. Its log says what.",
+        "Po stronie serwera wystąpił błąd. Szczegóły znajdują się w jego logach.",
+    ),
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn the_language_is_the_environments() {
-        for (locale, texts) in [("de_AT.UTF-8", Texts::German), ("de", Texts::German), ("C.UTF-8", Texts::English)] {
+        for (locale, texts) in [("de_AT.UTF-8", Texts::German), ("de", Texts::German), ("pl_PL.UTF-8", Texts::Polish), ("pl", Texts::Polish), ("C.UTF-8", Texts::English)] {
             assert_eq!(Texts::of(locale), texts, "{locale}");
         }
         assert_eq!((Texts::of(""), Texts::of("den")), (Texts::English, Texts::English));
@@ -295,21 +491,24 @@ mod tests {
     }
 
     #[test]
-    fn both_languages_have_every_text() {
-        let known = |text: &str| GERMAN.iter().any(|(key, _)| *key == text);
-        for (_, text) in REFUSALS {
-            assert!(known(text), "{text}");
+    fn all_languages_have_every_text() {
+        let names = |text: &str| {
+            let mut names: Vec<_> =
+                text.split('{').skip(1).map(|t| t.split('}').next().unwrap().to_owned()).collect();
+            names.sort();
+            names
+        };
+        for table in [GERMAN, POLISH] {
+            let known = |text: &str| table.iter().any(|(key, _)| *key == text);
+            for (_, text) in REFUSALS {
+                assert!(known(text), "{text}");
+            }
+            for (english, translated) in table {
+                assert_eq!(names(english), names(translated), "{english}");
+                assert_eq!(table.iter().filter(|(key, _)| key == english).count(), 1, "{english}");
+            }
         }
-        for (english, german) in GERMAN {
-            let names = |text: &str| {
-                let mut names: Vec<_> =
-                    text.split('{').skip(1).map(|t| t.split('}').next().unwrap().to_owned()).collect();
-                names.sort();
-                names
-            };
-            assert_eq!(names(english), names(german), "{english}");
-            assert_eq!(GERMAN.iter().filter(|(key, _)| key == english).count(), 1, "{english}");
-        }
+        let known = |text: &str| GERMAN.iter().any(|(key, _)| *key == text) && POLISH.iter().any(|(key, _)| *key == text);
         // Every English text is somewhere in the code, and with it in the table: `refusal` and `name` go through `get` too.
         let code =
             [include_str!("client.rs"), include_str!("run.rs"), include_str!("draw.rs"), include_str!("console.rs")];
@@ -332,17 +531,19 @@ mod tests {
     fn it_says_what_the_web_app_says() {
         // Only there in the repository, not in the published crate.
         let web = |path| std::fs::read_to_string(format!("{}/../../web/src/lib/{path}", env!("CARGO_MANIFEST_DIR")));
-        let (Ok(german), Ok(api)) = (web("i18n/de.ts"), web("api/index.ts")) else { return };
-        // `'key': 'text',`, the text on the next line if it is long.
-        let german = german.replace(":\n\t\t'", ": '");
-        let mut compared = 0;
-        for (key, text) in GERMAN {
-            if let Some(line) = german.lines().find_map(|line| line.trim().strip_prefix(&format!("'{key}': '"))) {
-                assert_eq!(line.trim_end_matches(','), format!("{text}'"), "{key}");
-                compared += 1;
+        let (Ok(german), Ok(polish), Ok(api)) = (web("i18n/de.ts"), web("i18n/pl.ts"), web("api/index.ts")) else { return };
+        for (file, table) in [(german, GERMAN), (polish, POLISH)] {
+            // `'key': 'text',`, the text on the next line if it is long.
+            let file = file.replace(":\n\t\t'", ": '");
+            let mut compared = 0;
+            for (key, text) in table {
+                if let Some(line) = file.lines().find_map(|line| line.trim().strip_prefix(&format!("'{key}': '"))) {
+                    assert_eq!(line.trim_end_matches(','), format!("{text}'"), "{key}");
+                    compared += 1;
+                }
             }
+            assert!(compared > 60, "{compared}");
         }
-        assert!(compared > 60, "{compared}");
         for (code, text) in REFUSALS {
             assert!(api.contains(&format!("\t{code}: '{text}'")), "{code}");
         }

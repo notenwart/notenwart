@@ -1276,7 +1276,7 @@ export interface components {
          * @description The language of the library: of its instruments, roles and groups.
          * @enum {string}
          */
-        Language: "en" | "de";
+        Language: "en" | "de" | "pl";
         /** @description What is written on a part for one circle of people. */
         LayerView: {
             /** @description Whether whoever asks may change it. */

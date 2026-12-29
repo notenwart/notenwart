@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { i18n } from './i18n/index.svelte.js';
 
-/** "25 April 2027" or "25. April 2027" for a day as 2027-04-25, whatever the time zone. */
+/** "25 April 2027", "25. April 2027" or "25 kwietnia 2027" for a day as 2027-04-25, whatever the time zone. */
 export function formatDate(day: string): string {
-	return new Intl.DateTimeFormat(i18n.locale === 'de' ? 'de-DE' : 'en-GB', {
+	const tag = i18n.locale === 'de' ? 'de-DE' : i18n.locale === 'pl' ? 'pl-PL' : 'en-GB';
+	return new Intl.DateTimeFormat(tag, {
 		dateStyle: 'long',
 		timeZone: 'UTC'
 	}).format(new Date(`${day}T00:00:00Z`));

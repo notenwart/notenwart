@@ -56,6 +56,7 @@ impl Notices {
             let (title, text) = match language {
                 Language::English => ("Notices from notenwart arrive", "You asked for this on the page “System”."),
                 Language::German => ("Hinweise von notenwart kommen an", "Angefordert auf der Seite „System“."),
+                Language::Polish => ("Powiadomienia z notenwart docierają", "Wysłano na żądanie ze strony „System”."),
             };
             said((title.into(), text.into()))
         };
@@ -179,7 +180,9 @@ impl Way {
 }
 
 fn kinds() -> [KindSpec; 6] {
-    let both = |en: &str, de: &str| [("en".to_owned(), en.to_owned()), ("de".to_owned(), de.to_owned())].into();
+    let all = |en: &str, de: &str, pl: &str| {
+        [("en".to_owned(), en.to_owned()), ("de".to_owned(), de.to_owned()), ("pl".to_owned(), pl.to_owned())].into()
+    };
     let kind = |name: &str, title, group| KindSpec {
         name: name.into(),
         title,
@@ -193,30 +196,38 @@ fn kinds() -> [KindSpec; 6] {
     [
         kind(
             PARTS,
-            both("New music in your ensembles", "Neue Noten in Ihren Ensembles"),
-            both("{n} times new music", "{n}-mal neue Noten"),
+            all("New music in your ensembles", "Neue Noten in Ihren Ensembles", "Nowe nuty w Twoich zespołach"),
+            all("{n} times new music", "{n}-mal neue Noten", "Nowe nuty ({n})"),
         ),
         kind(
             PROGRAMME,
-            both("New and changed programmes", "Neue und geänderte Programme"),
-            both("{n} programmes", "{n} Programme"),
+            all("New and changed programmes", "Neue und geänderte Programme", "Nowe i zmienione programy"),
+            all("{n} programmes", "{n} Programme", "Programy: {n}"),
         ),
         kind(
             MARKINGS,
-            both("Markings of the leaders on your parts", "Eintragungen der Leitung in Ihren Stimmen"),
-            both("{n} parts with new markings", "{n} Stimmen mit neuen Eintragungen"),
+            all(
+                "Markings of the leaders on your parts",
+                "Eintragungen der Leitung in Ihren Stimmen",
+                "Oznaczenia prowadzących w Twoich głosach",
+            ),
+            all("{n} parts with new markings", "{n} Stimmen mit neuen Eintragungen", "Głosy z nowymi oznaczeniami: {n}"),
         ),
         kind(
             LOAN_DUE,
-            both("Printed parts to give back", "Geliehene Noten, die zurückgehen"),
-            both("{n} reminders of borrowed parts", "{n} Erinnerungen an geliehene Noten"),
+            all("Printed parts to give back", "Geliehene Noten, die zurückgehen", "Wypożyczone nuty do zwrotu"),
+            all("{n} reminders of borrowed parts", "{n} Erinnerungen an geliehene Noten", "Przypomnienia o zwrocie nut: {n}"),
         ),
         kind(
             LINK_ENDING,
-            both("Guest links of yours that end", "Eigene Gastlinks, die enden"),
-            both("{n} guest links that end", "{n} Gastlinks, die enden"),
+            all("Guest links of yours that end", "Eigene Gastlinks, die enden", "Twoje linki dla gości, które wygasają"),
+            all("{n} guest links that end", "{n} Gastlinks, die enden", "Wygasające linki dla gości: {n}"),
         ),
-        kind(TEST, both("Test notices", "Testhinweise"), both("{n} test notices", "{n} Testhinweise")),
+        kind(
+            TEST,
+            all("Test notices", "Testhinweise", "Powiadomienia testowe"),
+            all("{n} test notices", "{n} Testhinweise", "Powiadomienia testowe: {n}"),
+        ),
     ]
 }
 

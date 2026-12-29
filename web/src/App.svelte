@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-	import { i18n, locales, plural, setLocale, t } from '#lib/i18n/index.svelte.js';
+	import { i18n, locales, plural, setLocale, t, type Locale } from '#lib/i18n/index.svelte.js';
 	import { at, goto, page, start, view } from '#lib/router.svelte.js';
 	import { isStaff, loadSession, readsLibrary, session, signOut, watchNetwork } from '#lib/session.svelte.js';
 	import { nextTheme, setTheme, theme } from '#lib/theme.svelte.js';
@@ -51,7 +51,6 @@
 		light: t('Colours: light'),
 		dark: t('Colours: dark')
 	});
-	const other = $derived(i18n.locale === 'de' ? 'en' : 'de');
 
 	// The menu on narrow screens closes after each navigation.
 	let menu = $state(false);
@@ -123,7 +122,16 @@
 			</div>
 		</div>
 	{/if}
-	<button class="link language" lang={other} onclick={() => setLocale(other)}>{locales[other]}</button>
+	<select
+		class="language"
+		aria-label={t('Language')}
+		value={i18n.locale}
+		onchange={(e) => setLocale(e.currentTarget.value as Locale)}
+	>
+		{#each Object.entries(locales) as [code, name] (code)}
+			<option value={code} lang={code}>{name}</option>
+		{/each}
+	</select>
 	<button
 		class="icon theme"
 		onclick={() => setTheme(nextTheme(theme.value))}
@@ -240,6 +248,11 @@
 	.theme {
 		border-color: transparent;
 		background: none;
+	}
+	.language {
+		width: auto;
+		padding: 0.2rem 0.4rem;
+		font-size: 0.9rem;
 	}
 	header:not(:has(.account)) .language {
 		margin-left: auto;

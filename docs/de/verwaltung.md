@@ -47,7 +47,7 @@ einen Link, mit dem die Person ihr Passwort wählt. Gib ihn nur ihr: Wer ihn hat
 das Link-Symbol in der Zeile macht einen neuen. notenwart verschickt dafür keine E-Mail.
 
 **Viele auf einmal:** *Aus einer Tabelle importieren* nimmt eine CSV-Datei aus Excel, LibreOffice oder Numbers mit den Spalten Name
-und E-Mail und, wenn du willst, Rolle, Ensemble, Instrument und Stimme, deutsch oder englisch; *Vorlage herunterladen* hat sie. Eine
+und E-Mail und, wenn du willst, Rolle, Ensemble, Instrument und Stimme, deutsch, englisch oder polnisch; *Vorlage herunterladen* hat sie. Eine
 Zeile je Person und Ensemble, höchstens 2000. Erst wird jede Zeile geprüft, und importiert wird nur, wenn alle stimmen. Fehlende
 Ensembles werden angelegt. Die Links kommen als Datei – nur dann, also speichere sie.
 

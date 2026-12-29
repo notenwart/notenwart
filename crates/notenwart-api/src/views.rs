@@ -57,6 +57,8 @@ pub(crate) enum Language {
     English,
     #[serde(rename = "de")]
     German,
+    #[serde(rename = "pl")]
+    Polish,
 }
 
 impl From<core::Language> for Language {
@@ -64,6 +66,7 @@ impl From<core::Language> for Language {
         match language {
             core::Language::English => Self::English,
             core::Language::German => Self::German,
+            core::Language::Polish => Self::Polish,
         }
     }
 }
@@ -73,6 +76,7 @@ impl From<Language> for core::Language {
         match language {
             Language::English => Self::English,
             Language::German => Self::German,
+            Language::Polish => Self::Polish,
         }
     }
 }
@@ -273,7 +277,7 @@ pub(crate) struct ImportedTable {
 pub(crate) struct TableRow {
     name: String,
     address: String,
-    /// `member`, `leader`, `library` or `admin`, also in German; member if it is missing.
+    /// `member`, `leader`, `library` or `admin`, also in German and Polish; member if it is missing.
     role: Option<String>,
     /// Made if it is not there.
     ensemble: Option<String>,

@@ -10,6 +10,7 @@ that section into the version's.
   build of the PDF renderer without them. All others keep the faster one.
 - Parts kept on the device are shown offline in Firefox 139 on such a tablet, too, and further parts open a little faster: the
   PDF renderer is fetched and compiled once, by the page.
+- Polish translation for the web app, built-in instrument catalogue, notices, CSV import, `notenwart tui` and the user guide (`docs/pl/`).
 
 ## [0.2.0] – 2026-12-28
 

@@ -55,6 +55,10 @@ pub fn ending(language: Language, name: &str, expires_on: &str) -> (String, Stri
             format!("Der Gastlink für {name} endet"),
             format!("Er gilt bis zum Ende des {day}. Wird er länger gebraucht, ist ein neuer nötig."),
         ),
+        Language::Polish => (
+            format!("Link dla gościa ({name}) wygasa"),
+            format!("Działa do końca dnia {day}. Jeśli jest potrzebny dłużej, utwórz nowy."),
+        ),
     }
 }
 

@@ -88,17 +88,31 @@
 	}
 
 	function template() {
-		const german = i18n.locale === 'de';
-		const table = german
-			? [
-					['Name', 'E-Mail', 'Rolle', 'Ensemble', 'Instrument', 'Stimme'],
-					['Anna Beispiel', 'anna@example.org', 'Mitglied', 'Blasorchester', 'Trompete', '2']
-				]
-			: [
-					['Name', 'Email', 'Role', 'Ensemble', 'Instrument', 'Part'],
-					['Anna Example', 'anna@example.org', 'member', 'Concert band', 'Trumpet', '2']
-				];
-		download(german ? 'personen-vorlage.csv' : 'people-template.csv', toCsv(table));
+		const [file, table] =
+			i18n.locale === 'de'
+				? [
+						'personen-vorlage.csv',
+						[
+							['Name', 'E-Mail', 'Rolle', 'Ensemble', 'Instrument', 'Stimme'],
+							['Anna Beispiel', 'anna@example.org', 'Mitglied', 'Blasorchester', 'Trompete', '2']
+						]
+					]
+				: i18n.locale === 'pl'
+					? [
+							'osoby-szablon.csv',
+							[
+								['Imię i nazwisko', 'Email', 'Rola', 'Zespół', 'Instrument', 'Głos'],
+								['Anna Przykład', 'anna@example.org', 'Członek', 'Orkiestra dęta', 'Trąbka', '2']
+							]
+						]
+					: [
+							'people-template.csv',
+							[
+								['Name', 'Email', 'Role', 'Ensemble', 'Instrument', 'Part'],
+								['Anna Example', 'anna@example.org', 'member', 'Concert band', 'Trumpet', '2']
+							]
+						];
+		download(file, toCsv(table));
 	}
 
 	function links() {

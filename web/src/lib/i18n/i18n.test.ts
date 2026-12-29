@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, expect, it } from 'vitest';
 import { de } from './de.js';
+import { pl } from './pl.js';
 import { problems, refusals } from '../api/index.js';
 import { roleNames } from '../session.svelte.js';
 import { i18n, plural, t } from './index.svelte.js';
@@ -44,23 +45,27 @@ beforeEach(() => {
 	i18n.locale = 'en';
 });
 
-it('has a German translation for every UI string', () => {
+it('has a German and Polish translation for every UI string', () => {
 	const keys = usedKeys();
 	expect(keys.length).toBeGreaterThan(50);
 	// Those looked up by a code, too.
 	for (const texts of [problems, refusals, roleNames]) keys.push(...Object.values(texts));
-	const missing = keys.filter((key) => !(key in de));
-	expect(missing).toEqual([]);
-	const unused = Object.keys(de).filter((key) => !keys.includes(key) && !CSV.includes(key));
-	expect(unused).toEqual([]);
+	for (const dict of [de, pl]) {
+		const missing = keys.filter((key) => !(key in dict));
+		expect(missing).toEqual([]);
+		const unused = Object.keys(dict).filter((key) => !keys.includes(key) && !CSV.includes(key));
+		expect(unused).toEqual([]);
+	}
 });
 
 it('keeps the placeholders in translations', () => {
 	const names = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-	const broken = Object.entries(de).filter(
-		([en, translated]) => names(en).join() !== names(translated).join()
-	);
-	expect(broken).toEqual([]);
+	for (const dict of [de, pl]) {
+		const broken = Object.entries(dict).filter(
+			([en, translated]) => names(en).join() !== names(translated).join()
+		);
+		expect(broken).toEqual([]);
+	}
 });
 
 it('translates and fills in placeholders', () => {
@@ -70,4 +75,7 @@ it('translates and fills in placeholders', () => {
 	expect(t('Not translated anywhere')).toBe('Not translated anywhere');
 	expect(plural(1, '{n} member', '{n} members')).toBe('1 Mitglied');
 	expect(plural(3, '{n} member', '{n} members')).toBe('3 Mitglieder');
+	i18n.locale = 'pl';
+	expect(t('Role of {name}', { name: 'Anna' })).toBe('Funkcja: Anna');
+	expect(plural(1, '{n} member', '{n} members')).toBe('1 członek');
 });

@@ -75,12 +75,20 @@ pub fn reminder(language: Language, work: &str, item: &str, due_on: &str, overdu
         (Language::German, true) => {
             (format!("Überfällig: {work}"), format!("„{item}“ von „{work}“ war bis {day} geliehen. Bitte zurückgeben."))
         }
+        (Language::Polish, false) => (
+            format!("Proszę zwrócić do {day}: {work}"),
+            format!("Wypożyczono z archiwum: „{item}” z utworu „{work}”."),
+        ),
+        (Language::Polish, true) => (
+            format!("Po terminie: {work}"),
+            format!("„{item}” z utworu „{work}” miało zostać zwrócone do {day}. Proszę o zwrot."),
+        ),
     }
 }
 
 /// A day as `2027-04-05`, as people write it.
 pub(crate) fn day(written: &str, language: Language) -> String {
-    const MONTHS: [&str; 12] = [
+    const MONTHS_EN: [&str; 12] = [
         "January",
         "February",
         "March",
@@ -94,11 +102,26 @@ pub(crate) fn day(written: &str, language: Language) -> String {
         "November",
         "December",
     ];
+    const MONTHS_PL: [&str; 12] = [
+        "stycznia",
+        "lutego",
+        "marca",
+        "kwietnia",
+        "maja",
+        "czerwca",
+        "lipca",
+        "sierpnia",
+        "września",
+        "października",
+        "listopada",
+        "grudnia",
+    ];
     let numbers: Vec<usize> = written.split('-').filter_map(|part| part.parse().ok()).collect();
     let [year, month @ 1..=12, day] = numbers[..] else { return written.to_owned() };
     match language {
-        Language::English => format!("{day} {} {year}", MONTHS[month - 1]),
+        Language::English => format!("{day} {} {year}", MONTHS_EN[month - 1]),
         Language::German => format!("{day}.{month}.{year}"),
+        Language::Polish => format!("{day} {} {year}", MONTHS_PL[month - 1]),
     }
 }
 
@@ -135,5 +158,7 @@ mod tests {
         assert_eq!(title, "Bitte bis 5.4.2027 zurückgeben: Marsch");
         let (_, text) = reminder(Language::English, "March", "Horn 1", "2027-04-05", true);
         assert_eq!(text, "“Horn 1” of “March” was to be back by 5 April 2027. Please return it.");
+        let (title, _) = reminder(Language::Polish, "Marsz", "Waltornia 1", "2027-04-05", false);
+        assert_eq!(title, "Proszę zwrócić do 5 kwietnia 2027: Marsz");
     }
 }
