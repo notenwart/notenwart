@@ -75,3 +75,43 @@ it('is no PDF, or closed', async () => {
 	await Promise.all(waiting);
 	await expect(pdf.draw(region(0))).rejects.toBeInstanceOf(Closed);
 });
+
+it('fetches the build the browser can run, once for all files', async () => {
+	const empty = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
+	const fetched = vi.fn(async (_: string) => new Response(new Blob([empty]).stream().pipeThrough(new CompressionStream('gzip'))));
+	const asked: Asked[] = [];
+	vi.useRealTimers();
+	vi.stubGlobal('fetch', fetched);
+	vi.stubGlobal(
+		'Worker',
+		class {
+			onmessage: ((event: unknown) => void) | null = null;
+			terminate() {}
+			postMessage(question: Asked) {
+				asked.push(question);
+				queueMicrotask(() => this.onmessage?.({ data: { sizes: [[595, 842]] } }));
+			}
+		}
+	);
+	const validate = vi.spyOn(WebAssembly, 'validate');
+	try {
+		for (const [can, file] of [
+			[true, /\/pdf\.wasm\.gz/],
+			[false, /\/pdf-plain\.wasm\.gz/]
+		] as const) {
+			vi.resetModules();
+			fetched.mockClear();
+			validate.mockReturnValue(can);
+			const fresh = await import('./pdf.js');
+			await fresh.Pdf.open(new ArrayBuffer(1));
+			await fresh.Pdf.open(new ArrayBuffer(1));
+			expect(fetched).toHaveBeenCalledOnce();
+			expect(fetched.mock.calls[0]![0]).toMatch(file);
+		}
+		expect(asked.length).toBe(4);
+		expect(asked.every((one) => 'file' in one && one.wasm instanceof WebAssembly.Module)).toBe(true);
+	} finally {
+		validate.mockRestore();
+		vi.unstubAllGlobals();
+	}
+});

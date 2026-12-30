@@ -226,6 +226,12 @@ PDFs at the server and in kernoid's apps, so one reader has to be trusted instea
 neither sharp when zoomed in nor smaller, and cost the server a process for each. Colour scans are its weak side; the next
 pages are drawn ahead, so it shows with the first one only. OPEN: measured on no real phone yet, and not in Firefox.
 
+It is built twice, with WebAssembly's vectors and without: Firefox has none on 32-bit ARM, which old e-ink tablets have, and
+refuses the whole module there. The browser says which it can run, and fetches and keeps only that one. Without vectors scans
+took 2.6 to 3 times as long (2026-12-30, in Node.js on an Apple computer), so it is not the one for all. The page fetches and
+compiles it and hands it to the workers: fetched by a module worker, it was reported missing offline in Firefox 139 on such a
+tablet. OPEN: the cause; Firefox 155 on a computer had it either way.
+
 It is hayro as published, not the copy with changes that kernoid builds from: a published crate can only take that, and the
 bounds that copy adds need a clock WebAssembly does not have. What protects here is the worker: a file made to break its
 reader ends that worker, whose memory is bounded to 1 GiB, and a page that takes more than 30 seconds is given up. What

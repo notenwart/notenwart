@@ -1,7 +1,7 @@
 /target
 /_to_delete
 /crates/notenwart-web/web
-/web/src/lib/pdf.wasm.gz
+/web/src/lib/pdf*.wasm.gz
 /notenwart.toml
 /data
 .env

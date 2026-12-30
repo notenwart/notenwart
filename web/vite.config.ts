@@ -24,6 +24,9 @@ function shell(): Plugin {
 			};
 			for (const [name, built] of Object.entries(bundle)) add(name, built.type === 'chunk' ? built.code : built.source);
 			for (const name of readdirSync('public')) add(name, readFileSync(`public/${name}`));
+			// By these names the service worker leaves out the one the browser does not run.
+			for (const drawer of ['assets/pdf.wasm-', 'assets/pdf-plain.wasm-'])
+				if (!files.some((file) => file.startsWith(drawer))) this.error(`no ${drawer}`);
 			const worker = bundle[WORKER];
 			if (worker?.type !== 'chunk' || !LIST.test(worker.code)) this.error('no service worker');
 			const listed = JSON.stringify({ version: hash.digest('hex').slice(0, 16), files: files.sort() });

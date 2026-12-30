@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // A PDF whose pages are drawn in a worker of its own (lib/pdf-worker.ts). A page that breaks the reader or takes too
 // long ends the worker, not the app: the next page gets a new one.
-import packed from './pdf.wasm.gz?url';
+import plain from './pdf-plain.wasm.gz?url';
 import type { Answer, Asked, Region } from './pdf-worker.js';
+import vectors from './pdf.wasm.gz?url';
+import { hasSimd } from './simd.js';
 
 /** How long one page may take. A slow phone needs a second or two for a large scan. */
 const PATIENCE = 30_000;
@@ -25,17 +27,24 @@ interface Wish {
 let compiled: Promise<WebAssembly.Module> | null = null;
 function loadWasm(): Promise<WebAssembly.Module> {
 	return (compiled ??= (async () => {
-		const response = await fetch(packed);
-		if (!response.ok || !response.body) throw new Error('no reader of PDFs');
-		const bytes = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-		return WebAssembly.compile(bytes);
+		const response = await fetch(hasSimd() ? vectors : plain);
+		if (!response.ok) throw new Error('no reader of PDFs');
+		const file = await response.blob();
+		// In development Vite says that it is packed, and the browser has unpacked it already.
+		const [first] = new Uint8Array(await file.slice(0, 1).arrayBuffer());
+		const bytes = first === 0x1f ? file.stream().pipeThrough(new DecompressionStream('gzip')) : file;
+		return WebAssembly.compile(await new Response(bytes).arrayBuffer());
 	})().catch((error: unknown) => {
 		compiled = null;
 		throw error;
 	}));
 }
 
-const defaultStart = (): Drawer => new Worker(new URL('./pdf-worker.ts', import.meta.url));
+/** A classic worker, as built. In development Vite serves the file as a module, which only a module worker can run. */
+const defaultStart = (): Drawer =>
+	import.meta.env.DEV
+		? new Worker(new URL('./pdf-worker.ts', import.meta.url), { type: 'module' })
+		: new Worker(new URL('./pdf-worker.ts', import.meta.url));
 
 export class Pdf {
 	/** The size of each page in points. */

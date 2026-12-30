@@ -22,7 +22,7 @@ WORKDIR /src/web
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web/ ./
-COPY --from=wasm /src/web/src/lib/pdf.wasm.gz src/lib/
+COPY --from=wasm /src/web/src/lib/pdf*.wasm.gz src/lib/
 RUN pnpm build
 
 # CMake builds a dependency in C, Perl configures OpenSSL (vendored, for SQLCipher).

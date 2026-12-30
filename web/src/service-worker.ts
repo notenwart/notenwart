@@ -16,6 +16,8 @@ interface World {
 const world = self as unknown as World;
 const { version, files }: { version: string; files: string[] } = JSON.parse('%SHELL%');
 const BASE = '/notenwart/';
+/** The build of what draws PDFs that this browser does not run (lib/simd.ts); main.ts says so in the address. */
+const OTHER = location.search === '?plain' ? 'assets/pdf.wasm-' : 'assets/pdf-plain.wasm-';
 const PREFIX = 'notenwart.app.';
 const CACHE = PREFIX + version;
 /** How long the network may take for the page itself before the kept one is shown: a hall with one bar of signal. */
@@ -25,7 +27,8 @@ world.addEventListener('install', (event) => {
 	const keep = async () => {
 		const cache = await caches.open(CACHE);
 		// Past the browser's own cache: under the same name there may be the file of an older version.
-		await cache.addAll([BASE, ...files.map((file) => BASE + file)].map((url) => new Request(url, { cache: 'no-cache' })));
+		const needed = files.filter((file) => !file.startsWith(OTHER)).map((file) => BASE + file);
+		await cache.addAll([BASE, ...needed].map((url) => new Request(url, { cache: 'no-cache' })));
 		await world.skipWaiting();
 	};
 	event.waitUntil(keep());

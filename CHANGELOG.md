@@ -6,8 +6,10 @@ that section into the version's.
 
 ## [Unreleased]
 
-- Build the PDF WebAssembly renderer without `simd128` so 32-bit ARM browsers (such as Firefox 139 on older Android e-ink tablets) can load it.
-- Fetch and compile the PDF WebAssembly module on the main thread and run the renderer in a classic worker so offline rendering works in Firefox when served through the Service Worker.
+- Parts are shown in Firefox on 32-bit ARM, too, as on older Android e-ink tablets: browsers without WebAssembly's vectors get a
+  build of the PDF renderer without them. All others keep the faster one.
+- Parts kept on the device are shown offline in Firefox 139 on such a tablet, too, and further parts open a little faster: the
+  PDF renderer is fetched and compiled once, by the page.
 
 ## [0.2.0] – 2026-12-28
 
