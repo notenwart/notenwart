@@ -143,9 +143,10 @@ impl Place {
         let host = config.server.public_url.split_once("://").unwrap().1.to_owned();
         // The `main` of a test is not ours: PDFs are read in its own process.
         let program = Program::new().in_process();
+        let shutdown = CancellationToken::new();
         let (server, app) =
-            notenwart::start_with(config, program, Reader::text_layer(), CancellationToken::new()).await.unwrap();
-        Running { server, app, host }
+            notenwart::start_with(config, program, Reader::text_layer(), shutdown.clone()).await.unwrap();
+        Running { server, app, host, shutdown }
     }
 
     /// Removes the database and the folder.
@@ -161,6 +162,8 @@ pub struct Running {
     pub app: Router,
     /// Its name, with the port if it has one.
     pub host: String,
+    /// Ends the server, once it is served.
+    pub shutdown: CancellationToken,
 }
 
 impl Running {

@@ -200,8 +200,10 @@ async fn people_ensembles_and_works_from_another_computer() {
         assert_eq!(desk.session.carry_out(Request::Overview).await, Err(Failure::SignedOut));
         assert_eq!(desk.session.sign_out().await, Ok(()), "twice is no failure");
     }
-    served.abort();
-    let _ = served.await;
+    // Ended as the program ends. Aborted, its connections would go only with the runtime, and aktujo's thread that
+    // synchronises, which they wait for, needs the runtime.
+    running.shutdown.cancel();
+    served.await.unwrap().unwrap();
     place.remove().await;
 }
 
@@ -233,8 +235,8 @@ async fn a_second_factor_is_asked_for() {
     session.code(code(step + 1)["code"].as_str().unwrap()).await.unwrap();
     assert!(matches!(session.carry_out(Request::Overview).await, Ok(Outcome::Overview(_))));
     session.sign_out().await.unwrap();
-    served.abort();
-    let _ = served.await;
+    running.shutdown.cancel();
+    served.await.unwrap().unwrap();
     place.remove().await;
 }
 
