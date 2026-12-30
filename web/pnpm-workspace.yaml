@@ -6,6 +6,7 @@ savePrefix: ''
 minimumReleaseAge: 20160
 # Of the same maintainer: the wait guards against others' packages.
 minimumReleaseAgeExclude:
+  - '@kernoid/pdf'
   - '@kernoid/sdk'
 allowBuilds:
   esbuild: true

@@ -68,7 +68,6 @@ crates/notenwart-service/ library.rs (status, setting up), people.rs, import.rs,
                          person's data and before erasing an account), error.rs (what is refused, with codes)
 crates/notenwart-api/    lib.rs (routes; people), works.rs, music.rs (instruments, ensembles), views.rs (what goes over
                          the wire), answers.rs (refusals → HTTP)
-crates/notenwart-wasm/   draws PDFs in the browser with hayro; scripts/build-wasm.sh builds it into web/ (git-ignored), with SIMD and without
 crates/notenwart-tui/    client.rs (sign-in, requests), console.rs (state, keys, mouse; no terminal, no server), draw.rs, run.rs (the terminal),
                          texts.rs (English, German, Polish; a test compares it with the web app's), theme.rs, clean.rs (what a server
                          says does not steer the terminal)

@@ -10,4 +10,3 @@ target
 **/.env
 **/node_modules
 crates/notenwart-web/web
-web/src/lib/pdf*.wasm.gz

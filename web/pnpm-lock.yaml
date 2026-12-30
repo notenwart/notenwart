@@ -166,6 +166,9 @@ importers:
 
   .:
     dependencies:
+      '@kernoid/pdf':
+        specifier: 0.13.1
+        version: 0.13.1
       '@kernoid/sdk':
         specifier: 0.12.0
         version: 0.12.0
@@ -229,6 +232,9 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@kernoid/pdf@0.13.1':
+    resolution: {integrity: sha512-eoduhbTS9Nir1ByEFna4R/0WHacZU1qLUlkn+kM8C4dJdhSZlqX213vSwzHnwOkuXlLtNTFh2FZsCneJwpOuUA==}
 
   '@kernoid/sdk@0.12.0':
     resolution: {integrity: sha512-MfsPMLpUj2HI+BvSCOddX1rIadc7Ua5Y5Z7mUVStB0vIxEgIRTuAy2LfQebgrDM7dV5AwJgoNWccNMyHqBIPYw==}
@@ -894,6 +900,8 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
+
+  '@kernoid/pdf@0.13.1': {}
 
   '@kernoid/sdk@0.12.0': {}
 

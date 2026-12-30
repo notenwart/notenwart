@@ -7,7 +7,7 @@
 	import { Markings } from '#lib/markings.svelte.js';
 	import * as kept from '#lib/kept.js';
 	import { by, forget } from '#lib/offline.svelte.js';
-	import { Pdf } from '#lib/pdf.js';
+	import { Pdf } from '@kernoid/pdf';
 	import { played } from '#lib/programmes.js';
 	import { forPart } from '#lib/recordings.js';
 	import { at, goto, page } from '#lib/router.svelte.js';

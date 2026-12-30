@@ -6,7 +6,7 @@
 	import { formatDate } from '#lib/dates.js';
 	import { save } from '#lib/download.js';
 	import { plural, t } from '#lib/i18n/index.svelte.js';
-	import { Pdf } from '#lib/pdf.js';
+	import { Pdf } from '@kernoid/pdf';
 	import { page } from '#lib/router.svelte.js';
 
 	type Shown = GuestView['parts'][number];

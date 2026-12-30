@@ -33,7 +33,6 @@ kernoid-platform = { version = "0.12.0", default-features = false }
 kernoid-runtime = "0.12.0"
 kernoid-store = "0.12.0"
 axum = "0.8.9"
-hayro = "0.10.0"
 http-body-util = "0.1.5"
 jiff = "1.0.1"
 lopdf = "0.45.0"
@@ -64,10 +63,3 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.kernoid-crypt]
 opt-level = 3
-
-# What draws PDFs in the browser (scripts/build-wasm.sh).
-[profile.wasm]
-inherits = "release"
-lto = "fat"
-codegen-units = 1
-panic = "abort"

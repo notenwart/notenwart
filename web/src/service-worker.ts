@@ -2,6 +2,8 @@
 // Lets the app start without a network: it keeps the app's own files, as the build lists them (vite.config.ts), and
 // nothing the API answers. Sheet music is kept by lib/kept.ts, for whoever chose to.
 
+import { needed } from '@kernoid/pdf/shell';
+
 /** What of a service worker's world is used here; its types and those of a page do not go together. */
 interface World {
 	addEventListener(type: 'install' | 'activate', on: (event: { waitUntil(work: Promise<unknown>): void }) => void): void;
@@ -16,8 +18,6 @@ interface World {
 const world = self as unknown as World;
 const { version, files }: { version: string; files: string[] } = JSON.parse('%SHELL%');
 const BASE = '/notenwart/';
-/** The build of what draws PDFs that this browser does not run (lib/simd.ts); main.ts says so in the address. */
-const OTHER = location.search === '?plain' ? 'assets/pdf.wasm-' : 'assets/pdf-plain.wasm-';
 const PREFIX = 'notenwart.app.';
 const CACHE = PREFIX + version;
 /** How long the network may take for the page itself before the kept one is shown: a hall with one bar of signal. */
@@ -27,8 +27,9 @@ world.addEventListener('install', (event) => {
 	const keep = async () => {
 		const cache = await caches.open(CACHE);
 		// Past the browser's own cache: under the same name there may be the file of an older version.
-		const needed = files.filter((file) => !file.startsWith(OTHER)).map((file) => BASE + file);
-		await cache.addAll([BASE, ...needed].map((url) => new Request(url, { cache: 'no-cache' })));
+		// What draws PDFs is there twice, and a browser runs only one of the two.
+		const own = files.filter((file) => needed(file)).map((file) => BASE + file);
+		await cache.addAll([BASE, ...own].map((url) => new Request(url, { cache: 'no-cache' })));
 		await world.skipWaiting();
 	};
 	event.waitUntil(keep());

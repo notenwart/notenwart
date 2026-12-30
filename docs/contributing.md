@@ -16,7 +16,6 @@ sign-in, events) and aktujo (documents): what they have is not built again here.
 Requirements: Rust (the toolchain in `rust-toolchain.toml`; rustup fetches it), CMake, Node.js 26 with pnpm, PostgreSQL 18.
 
 ```sh
-scripts/build-wasm.sh                   # what draws PDFs in the browser, from crates/notenwart-wasm
 pnpm --dir web install
 pnpm --dir web build                     # first: the binary has the web app in it
 cp deploy/notenwart.toml notenwart.toml  # fill in the database, the paths and the key
@@ -48,7 +47,6 @@ cargo fmt --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo deny check
-scripts/build-wasm.sh                   # once, and after changing crates/notenwart-wasm
 pnpm --dir web check
 pnpm --dir web test
 pnpm --dir web build

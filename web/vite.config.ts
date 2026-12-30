@@ -3,9 +3,11 @@
 // development `pnpm dev` serves it and passes everything else on to a `notenwart serve` – where NOTENWART_SERVER says, or
 // at http://127.0.0.1:18080 –, so that signing in works too: open http://notenwart.localhost:5173/notenwart/, as the
 // server knows itself by its name.
+import { needed } from '@kernoid/pdf/shell';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 const target = process.env.NOTENWART_SERVER ?? 'http://127.0.0.1:18080';
@@ -24,11 +26,13 @@ function shell(): Plugin {
 			};
 			for (const [name, built] of Object.entries(bundle)) add(name, built.type === 'chunk' ? built.code : built.source);
 			for (const name of readdirSync('public')) add(name, readFileSync(`public/${name}`));
-			// By these names the service worker leaves out the one the browser does not run.
-			for (const drawer of ['assets/pdf.wasm-', 'assets/pdf-plain.wasm-'])
-				if (!files.some((file) => file.startsWith(drawer))) this.error(`no ${drawer}`);
+			// Both builds of what draws PDFs, by the names that @kernoid/pdf/shell knows them by.
+			for (const simd of [false, true])
+				if (files.filter((file) => file.endsWith('.gz') && needed(file, simd)).length !== 1) this.error('not both builds of @kernoid/pdf');
 			const worker = bundle[WORKER];
 			if (worker?.type !== 'chunk' || !LIST.test(worker.code)) this.error('no service worker');
+			// It is a classic script, which cannot import.
+			if (worker.imports.length) this.error('the service worker is more than one file');
 			const listed = JSON.stringify({ version: hash.digest('hex').slice(0, 16), files: files.sort() });
 			worker.code = worker.code.replace(LIST, () => JSON.stringify(listed));
 		}
@@ -41,12 +45,21 @@ const APART = new Set(['index.html', WORKER, 'licenses.txt']);
 /** Where the list goes in it. */
 const LIST = /(['"`])%SHELL%\1/;
 
+const OUT = '../crates/notenwart-web/web';
+const ASSETS = resolve(OUT, 'assets');
+
 export default defineConfig({
 	base: '/notenwart/',
 	plugins: [svelte(), shell()],
-	worker: { format: 'iife' },
+	worker: {
+		format: 'iife',
+		// Vite writes the sources of a worker as if the build were in web/dist, scripts/licenses.py looks for them where it is.
+		rolldownOptions: { output: { sourcemapPathTransform: (source, map) => relative(ASSETS, resolve(dirname(map), source)) } }
+	},
+	// Its worker and WebAssembly are found beside its code, from where the development server would otherwise take it away.
+	optimizeDeps: { exclude: ['@kernoid/pdf'] },
 	build: {
-		outDir: '../crates/notenwart-web/web',
+		outDir: OUT,
 		emptyOutDir: true,
 		assetsInlineLimit: 0,
 		// They say whose code is in the app (scripts/licenses.py).

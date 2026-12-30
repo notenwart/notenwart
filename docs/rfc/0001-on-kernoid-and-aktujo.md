@@ -64,7 +64,6 @@ browser ──► notenwart (one program, AGPL)
 | `notenwart-service` | every command and query, with the caller's role checked |
 | `notenwart-api` | the HTTP API and its description |
 | `notenwart-web` | the web app, built in |
-| `notenwart-wasm` | draws PDFs in the browser; part of the web app, not on crates.io |
 | `notenwart-tui` | the terminal interface, a client of the HTTP API |
 | `notenwart` | the program |
 
@@ -226,17 +225,16 @@ PDFs at the server and in kernoid's apps, so one reader has to be trusted instea
 neither sharp when zoomed in nor smaller, and cost the server a process for each. Colour scans are its weak side; the next
 pages are drawn ahead, so it shows with the first one only. OPEN: measured on no real phone yet, and not in Firefox.
 
-It is built twice, with WebAssembly's vectors and without: Firefox has none on 32-bit ARM, which old e-ink tablets have, and
-refuses the whole module there. The browser says which it can run, and fetches and keeps only that one. Without vectors scans
-took 2.6 to 3 times as long (2026-12-30, in Node.js on an Apple computer), so it is not the one for all. The page fetches and
-compiles it and hands it to the workers: fetched by a module worker, it was reported missing offline in Firefox 139 on such a
-tablet. OPEN: the cause; Firefox 155 on a computer had it either way.
+It comes as [`@kernoid/pdf`](https://www.npmjs.com/package/@kernoid/pdf), kernoid's package for web apps; until 0.2.0 notenwart
+built its own. In it is the copy of hayro with changes that kernoid's apps have as well: more of what is in a PDF is drawn, within
+bounds of time and memory. A file made to break its reader ends its worker, not the app; the worker has 1 GiB at most, a page 30
+seconds.
 
-It is hayro as published, not the copy with changes that kernoid builds from: a published crate can only take that, and the
-bounds that copy adds need a clock WebAssembly does not have. What protects here is the worker: a file made to break its
-reader ends that worker, whose memory is bounded to 1 GiB, and a page that takes more than 30 seconds is given up. What
-hayro does not draw is missing: comments and fields without an appearance of their own, and Asian fonts that are not in the
-file.
+The package has the WebAssembly twice, with vectors and without: Firefox has none on 32-bit ARM, which old e-ink tablets have, and
+refuses the whole module there. The browser says which it can run, and fetches and keeps only that one. Without vectors scans took
+2.6 to 3 times as long (2026-12-30, in Node.js on an Apple computer), so it is not the one for all. The page fetches and compiles it
+and hands it to the workers, which are classic scripts: fetched by a module worker, it was reported missing offline in Firefox 139 on
+such a tablet. OPEN: this version on such a tablet.
 
 **Offline.** Whoever chooses an ensemble keeps their parts of it on the device: PDFs and the list of them, for one account.
 The server decides, and the device follows whenever it reaches it – at every start, on coming back to the app or the network,

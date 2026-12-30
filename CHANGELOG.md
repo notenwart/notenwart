@@ -10,6 +10,7 @@ that section into the version's.
   build of the PDF renderer without them. All others keep the faster one.
 - Parts kept on the device are shown offline in Firefox 139 on such a tablet, too, and further parts open a little faster: the
   PDF renderer is fetched and compiled once, by the page.
+- The PDF renderer is kernoid's, `@kernoid/pdf`, the same as in kernoid's apps: it shows more of what is in a PDF.
 - **Polish**: the web app, the built-in instruments, tables of people, `notenwart tui` and the user guide. What comes from kernoid
   is in English or German until kernoid speaks Polish: signing in, the account's pages, and also notices – notenwart has them
   in Polish, but kernoid chooses their language.

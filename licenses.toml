@@ -17,18 +17,11 @@ notenwart is free software under the GNU Affero General Public License, version 
 In it are the works of others below, each with its licence.
 """
 
-# What draws PDFs, in the web app. A file apart, because it needs Rust and the web app Node.
-[programs.webassembly]
-file = "web/webassembly-licenses.txt"
-crates = [{ manifest = "Cargo.toml", package = "notenwart-wasm", targets = ["wasm32-unknown-unknown"] }]
-works = ["kurbo", "pdfjs"]
-
-# Needs the build (`pnpm build` in web/), which takes the file along from public/.
+# @kernoid/pdf brings the texts of what is in its WebAssembly. Needs the build (`pnpm build` in web/), which takes the file along from public/.
 [programs.web-app]
 file = "web/public/licenses.txt"
 npm = [{ bundle = "crates/notenwart-web/web", without-map = ["theme.js"] }]
 works = ["vite"]
-with = ["web/webassembly-licenses.txt"]
 head = """
 notenwart is free software under the GNU Affero General Public License, version 3 or later: https://github.com/notenwart/notenwart
 In its web app are the works of others below, each with its licence.

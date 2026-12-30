@@ -3,18 +3,6 @@
 # the web app, kernoid, aktujo and its models for reading scans, too. image.yml builds it for each architecture on a machine
 # of its own. How to run it: deploy/compose.yaml, docs/operations.md. Images from outside are pinned by digest.
 
-# What draws PDFs in the browser. The rest of the workspace is there because Cargo wants every member.
-FROM docker.io/library/rust:1.99.1-slim-trixie@sha256:f6c4a35d21dbb3c89d7a8d056c193e94fc09037f2b58dd858b09c39a47dd02d7 AS wasm
-WORKDIR /src
-# The target for the browser, which rust-toolchain.toml names, is fetched here once, not by each step again.
-COPY rust-toolchain.toml ./
-RUN rustup toolchain install
-COPY Cargo.toml Cargo.lock ./
-COPY crates crates
-COPY scripts/build-wasm.sh scripts/
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    mkdir -p web/src/lib && scripts/build-wasm.sh
-
 # The web app. Install scripts of dependencies do not run.
 FROM docker.io/library/node:26.11.1-trixie-slim@sha256:193fe51b64e77981119c98c2002c9e32a70e2f006fb4d25068ce0558998917f0 AS web
 RUN npm install --global --ignore-scripts --no-audit --no-fund pnpm@12.13.0
@@ -22,7 +10,6 @@ WORKDIR /src/web
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web/ ./
-COPY --from=wasm /src/web/src/lib/pdf*.wasm.gz src/lib/
 RUN pnpm build
 
 # CMake builds a dependency in C, Perl configures OpenSSL (vendored, for SQLCipher).

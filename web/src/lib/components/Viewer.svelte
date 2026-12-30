@@ -6,7 +6,7 @@
 	import type { Recording, Stroke } from '#lib/api/index.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import type { Markings } from '#lib/markings.svelte.js';
-	import { Closed, type Pdf } from '#lib/pdf.js';
+	import { PdfError, type Pdf } from '@kernoid/pdf';
 	import { hit, pens, thin, toPage, widths, type Pages, type Point, type Tool } from '#lib/strokes.js';
 	import {
 		clampStep,
@@ -116,7 +116,7 @@
 		};
 		pdf
 			.draw(region, ahead)
-			.then((bitmap) => {
+			.then(({ bitmap }) => {
 				drawn.set(name, bitmap);
 				const needed = new Set([...visible, ...neighbours(mode, step, pages)].map(key));
 				for (const [old, picture] of drawn) {
@@ -127,7 +127,7 @@
 				}
 			})
 			.catch((error) => {
-				if (!(error instanceof Closed)) broken.add(page);
+				if (!(error instanceof PdfError && error.reason === 'closed')) broken.add(page);
 			})
 			.finally(() => asked.delete(name));
 	}
@@ -175,7 +175,7 @@
 			width: Math.round((right - left) * density),
 			height: Math.round((bottom - top) * density)
 		};
-		const bitmap = await pdf.draw(region).catch(() => null);
+		const bitmap = await pdf.draw(region).then((drawn) => drawn.bitmap, () => null);
 		if (!bitmap || over()) return bitmap?.close();
 		const [wide, high] = [sheet.width * density, sheet.height * density];
 		const place = { left: region.x / wide, top: region.y / high, width: region.width / wide, height: region.height / high };

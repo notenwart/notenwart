@@ -3,5 +3,3 @@
 channel = "1.99.1"
 components = ["rustfmt", "clippy"]
 profile = "minimal"
-# What draws PDFs in the browser (scripts/build-wasm.sh).
-targets = ["wasm32-unknown-unknown"]
