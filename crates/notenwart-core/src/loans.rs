@@ -75,10 +75,9 @@ pub fn reminder(language: Language, work: &str, item: &str, due_on: &str, overdu
         (Language::German, true) => {
             (format!("Überfällig: {work}"), format!("„{item}“ von „{work}“ war bis {day} geliehen. Bitte zurückgeben."))
         }
-        (Language::Polish, false) => (
-            format!("Proszę zwrócić do {day}: {work}"),
-            format!("Wypożyczono z archiwum: „{item}” z utworu „{work}”."),
-        ),
+        (Language::Polish, false) => {
+            (format!("Proszę zwrócić do {day}: {work}"), format!("Wypożyczono z archiwum: „{item}” z utworu „{work}”."))
+        }
         (Language::Polish, true) => (
             format!("Po terminie: {work}"),
             format!("„{item}” z utworu „{work}” miało zostać zwrócone do {day}. Proszę o zwrot."),

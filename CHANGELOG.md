@@ -10,7 +10,10 @@ that section into the version's.
   build of the PDF renderer without them. All others keep the faster one.
 - Parts kept on the device are shown offline in Firefox 139 on such a tablet, too, and further parts open a little faster: the
   PDF renderer is fetched and compiled once, by the page.
-- Polish translation for the web app, built-in instrument catalogue, notices, CSV import, `notenwart tui` and the user guide (`docs/pl/`).
+- **Polish**: the web app, the built-in instruments, tables of people, `notenwart tui` and the user guide. What comes from kernoid
+  is in English or German until kernoid speaks Polish: signing in, the account's pages, and also notices – notenwart has them
+  in Polish, but kernoid chooses their language.
+- The web app takes the first of the browser's languages that it has, no longer German wherever German is among them.
 
 ## [0.2.0] – 2026-12-28
 

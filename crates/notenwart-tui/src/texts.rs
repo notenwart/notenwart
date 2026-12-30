@@ -51,8 +51,13 @@ impl Texts {
         text + rest
     }
 
-    /// `one` or `many` with the number in it.
+    /// `one` or `many` with the number in it, in the form the language has for it.
     pub fn count(self, n: i64, one: &'static str, many: &'static str) -> String {
+        // Polish has one for 2–4, 22–24 …, but not 12–14.
+        let few = self == Self::Polish && matches!(n % 10, 2..=4) && !matches!(n % 100, 12..=14);
+        if let Some((_, text)) = POLISH_FEW.iter().find(|(key, _)| few && *key == many) {
+            return text.replace("{n}", &n.to_string());
+        }
         self.fill(if n == 1 { one } else { many }, &[("n", &n.to_string())])
     }
 
@@ -471,13 +476,23 @@ const POLISH: &[(&str, &str)] = &[
     ),
 ];
 
+/// For a few, by the English plural, where `POLISH` has the form for many; as `plFew` in the web app.
+const POLISH_FEW: &[(&str, &str)] =
+    &[("{n} works", "{n} utwory"), ("{n} parts", "{n} głosy"), ("{n} pages", "{n} strony")];
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn the_language_is_the_environments() {
-        for (locale, texts) in [("de_AT.UTF-8", Texts::German), ("de", Texts::German), ("pl_PL.UTF-8", Texts::Polish), ("pl", Texts::Polish), ("C.UTF-8", Texts::English)] {
+        for (locale, texts) in [
+            ("de_AT.UTF-8", Texts::German),
+            ("de", Texts::German),
+            ("pl_PL.UTF-8", Texts::Polish),
+            ("pl", Texts::Polish),
+            ("C.UTF-8", Texts::English),
+        ] {
             assert_eq!(Texts::of(locale), texts, "{locale}");
         }
         assert_eq!((Texts::of(""), Texts::of("den")), (Texts::English, Texts::English));
@@ -491,10 +506,26 @@ mod tests {
     }
 
     #[test]
+    fn polish_counts_one_a_few_and_many() {
+        let works = |n| Texts::Polish.count(n, "{n} work", "{n} works");
+        assert_eq!(works(1), "1 utwór");
+        for n in [2, 3, 4, 22, 23, 24, 102] {
+            assert_eq!(works(n), format!("{n} utwory"));
+        }
+        for n in [0, 5, 11, 12, 13, 14, 21, 25, 112] {
+            assert_eq!(works(n), format!("{n} utworów"));
+        }
+        assert_eq!(Texts::Polish.count(3, "{n} member", "{n} members"), "3 członków");
+        assert_eq!(Texts::German.count(3, "{n} work", "{n} works"), "3 Werke");
+        for (key, _) in POLISH_FEW {
+            assert!(POLISH.iter().any(|(known, _)| known == key), "{key}");
+        }
+    }
+
+    #[test]
     fn all_languages_have_every_text() {
         let names = |text: &str| {
-            let mut names: Vec<_> =
-                text.split('{').skip(1).map(|t| t.split('}').next().unwrap().to_owned()).collect();
+            let mut names: Vec<_> = text.split('{').skip(1).map(|t| t.split('}').next().unwrap().to_owned()).collect();
             names.sort();
             names
         };
@@ -508,7 +539,8 @@ mod tests {
                 assert_eq!(table.iter().filter(|(key, _)| key == english).count(), 1, "{english}");
             }
         }
-        let known = |text: &str| GERMAN.iter().any(|(key, _)| *key == text) && POLISH.iter().any(|(key, _)| *key == text);
+        let known =
+            |text: &str| GERMAN.iter().any(|(key, _)| *key == text) && POLISH.iter().any(|(key, _)| *key == text);
         // Every English text is somewhere in the code, and with it in the table: `refusal` and `name` go through `get` too.
         let code =
             [include_str!("client.rs"), include_str!("run.rs"), include_str!("draw.rs"), include_str!("console.rs")];
@@ -522,7 +554,7 @@ mod tests {
                 let Some(text) = after.trim_start().strip_prefix('"').and_then(|text| text.split('"').next()) else {
                     continue;
                 };
-                assert!(known(text), "no German for {text:?}");
+                assert!(known(text), "not in every language: {text:?}");
             }
         }
     }
@@ -531,7 +563,12 @@ mod tests {
     fn it_says_what_the_web_app_says() {
         // Only there in the repository, not in the published crate.
         let web = |path| std::fs::read_to_string(format!("{}/../../web/src/lib/{path}", env!("CARGO_MANIFEST_DIR")));
-        let (Ok(german), Ok(polish), Ok(api)) = (web("i18n/de.ts"), web("i18n/pl.ts"), web("api/index.ts")) else { return };
+        let (Ok(german), Ok(polish), Ok(api)) = (web("i18n/de.ts"), web("i18n/pl.ts"), web("api/index.ts")) else {
+            return;
+        };
+        for (key, text) in POLISH_FEW {
+            assert!(polish.contains(&format!("'{key}': '{text}'")), "{key}");
+        }
         for (file, table) in [(german, GERMAN), (polish, POLISH)] {
             // `'key': 'text',`, the text on the next line if it is long.
             let file = file.replace(":\n\t\t'", ": '");

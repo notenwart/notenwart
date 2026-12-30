@@ -114,5 +114,6 @@ The site on notenwart.dev is built from `docs/` with Jekyll and the Just the Doc
 Actions (`.github/workflows/pages.yml`, the shared workflow of falkoss/starterpack); pull requests only build it. Pages have
 front matter with `title`, `nav_order` and `permalink`.
 `docs/assets/` holds copies from [notenwart/brand](https://github.com/notenwart/brand) – copy them again after a
-change there, never edit them here. The user guide is there twice, in `docs/guide/` and `docs/de/`: change both. The pictures in
-`docs/assets/screenshots/` show invented people and works only. The documentation's text is under CC BY 4.0.
+change there, never edit them here. The user guide is there three times, in `docs/guide/`, `docs/de/` and `docs/pl/`: change
+all. The pictures in `docs/assets/screenshots/` show invented people and works only. The documentation's text is under
+CC BY 4.0.

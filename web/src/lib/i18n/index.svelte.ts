@@ -2,13 +2,15 @@
 // UI translations. Source strings are English and double as keys: t('Sign in'). Placeholders: t('Hello {name}', {name}).
 // Missing translations fall back to English. The locale follows the browser until the user picks one.
 import { de } from './de.js';
-import { pl } from './pl.js';
+import { pl, plFew } from './pl.js';
 
 export type Locale = 'en' | 'de' | 'pl';
 export const locales: Record<Locale, string> = { de: 'Deutsch', en: 'English', pl: 'Polski' };
 
 const KEY = 'notenwart.locale';
 const dictionaries: Record<Locale, Record<string, string>> = { en: {}, de, pl };
+/** What a language says for a few, where that differs from many: Polish 2–4, 22–24 …, but not 12–14. */
+const few: Partial<Record<Locale, Record<string, string>>> = { pl: plFew };
 
 function initial(): Locale {
 	try {
@@ -41,18 +43,23 @@ export function setLocale(locale: Locale) {
 
 export function t(text: string, params?: Record<string, string | number>): string {
 	const template = dictionaries[i18n.locale][text] ?? text;
-	if (!params) return template;
+	return params ? fill(template, params) : template;
+}
+
+function fill(template: string, params: Record<string, string | number>): string {
 	return template.replace(/\{(\w+)\}/g, (match, key) =>
 		key in params ? String(params[key]) : match
 	);
 }
 
-/** `one` for exactly 1, `other` otherwise; both may use {n}. */
+/** `one` for exactly 1, `other` otherwise, in the form the language has for the number; both may use {n}. */
 export function plural(
 	n: number,
 	one: string,
 	other: string,
 	params?: Record<string, string | number>
 ) {
+	const ofFew = few[i18n.locale]?.[other];
+	if (ofFew && new Intl.PluralRules(i18n.locale).select(n) === 'few') return fill(ofFew, { n, ...params });
 	return t(n === 1 ? one : other, { n, ...params });
 }

@@ -37,6 +37,8 @@ Twoje zdjęcie widzą wyłącznie prowadzący i bibliotekarze – i tylko wtedy,
 W prawym górnym rogu przełączasz język (polski, angielski, niemiecki) oraz kolory: jasne, ciemne lub zgodne z ustawieniem
 urządzenia. Urządzenie zapamiętuje oba wybory.
 
+Logowanie, strony konta i powiadomienia są na razie dostępne tylko po angielsku lub niemiecku.
+
 ## Jako aplikacja na ekranie głównym
 
 notenwart można dodać do ekranu głównego jak aplikację: w Safari na iPhonie i iPadzie przez *Udostępnij → Do ekranu

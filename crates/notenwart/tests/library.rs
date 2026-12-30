@@ -114,6 +114,23 @@ async fn an_administrator_sets_the_library_up_once() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_library_is_in_polish_though_kernoid_is_not() {
+    let Some(place) = Place::new().await else { return };
+    let running = place.server().await;
+    let ada = running.sign_in("ada@one.example").await;
+    let library = json!({"name": "Nuty", "language": "pl"});
+    let (status, answer) = running.api("POST", "/library", &ada, library).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{answer}");
+    let (_, status) = running.api("GET", "/status", &ada, Value::Null).await;
+    assert_eq!(status["library"]["language"], json!("pl"));
+    let (_, instruments) = running.api("GET", "/instruments", &ada, Value::Null).await;
+    let clarinet = instruments.as_array().unwrap().iter().find(|i| i["name"] == "Klarnet").unwrap();
+    assert_eq!((&clarinet["family"], &clarinet["transposition"]), (&json!("Dęte drewniane"), &json!("B")));
+    running.server.stop().await.unwrap();
+    place.remove().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn organisations_do_not_see_each_other() {
     let Some(place) = Place::new().await else { return };
     let running = place.server().await;

@@ -46,7 +46,7 @@ of what 0.1.0 had and is still missing – read it before any work and keep it u
 - **Migrations** are append-only: never edit one that is on `main`; add a new one.
 - **Licences of what is in the program:** `licenses.toml` and `scripts/licenses.py` (an unchanged copy of kernoid's) write
   `crates/notenwart/licenses.txt` and `web/public/licenses.txt`; again after every change of a dependency.
-- **User guide:** `docs/guide/` and `docs/de/` say the same; change both. Pictures show invented people and works only.
+- **User guide:** `docs/guide/`, `docs/de/` and `docs/pl/` say the same; change all. Pictures show invented people and works only.
 - **Releases:** see `docs/contributing.md`.
 
 ## Layout
@@ -54,7 +54,7 @@ of what 0.1.0 had and is still missing – read it before any work and keep it u
 ```
 Cargo.toml               workspace: open version ranges, lints; rust-toolchain.toml, rustfmt.toml, deny.toml
 dependencies.toml        why each direct dependency from outside the falkOSS stack is there
-crates/notenwart-core/   role.rs, instruments.rs (built-in ones, en/de), import.rs (the plan of an import), works.rs (what is
+crates/notenwart-core/   role.rs, instruments.rs (built-in ones, en/de/pl), import.rs (the plan of an import), works.rs (what is
                          accepted about works and parts), sharing.rs (who plays from which part), pdf.rs,
                          recognition.rs (what the lines on a page say: title, names, part)
 crates/notenwart-store/  migrations/ (schema notenwart, for all phases), libraries.rs, works.rs (with sources and parts),
@@ -70,14 +70,14 @@ crates/notenwart-api/    lib.rs (routes; people), works.rs, music.rs (instrument
                          the wire), answers.rs (refusals → HTTP)
 crates/notenwart-wasm/   draws PDFs in the browser with hayro; scripts/build-wasm.sh builds it into web/ (git-ignored), with SIMD and without
 crates/notenwart-tui/    client.rs (sign-in, requests), console.rs (state, keys, mouse; no terminal, no server), draw.rs, run.rs (the terminal),
-                         texts.rs (English and German; a test compares it with the web app's), theme.rs, clean.rs (what a server
+                         texts.rs (English, German, Polish; a test compares it with the web app's), theme.rs, clean.rs (what a server
                          says does not steer the terminal)
 crates/notenwart-web/    the web app's build in web/ (git-ignored), its headers
 crates/notenwart/        lib.rs (kernoid, aktujo and notenwart put together), settings.rs ([notenwart] beside aktujo's), health.rs, main.rs (serve, set-up, tui, healthcheck, openapi, licenses),
                          tests/ (the whole server against PostgreSQL; size.rs measures large libraries)
 web/                     Vite + Svelte 5; src/App.svelte (shell), src/routes.ts, src/pages/, src/lib/
   src/lib/router.svelte.ts  page, goto, at() – the app is at /notenwart/, so every own path goes through at()
-  src/lib/i18n/          t('English text') and the German dictionary de.ts – add every new UI string there
+  src/lib/i18n/          t('English text') and the dictionaries de.ts and pl.ts – add every new UI string to both
 api/openapi.json         API description, written by `notenwart openapi` (MIT); CI checks it matches the code
 Dockerfile               the image: web app, program, licences; tried by scripts/image-check.sh in .github/workflows/image.yml
 deploy/                  compose.yaml with server.toml, env.example, Caddyfile, postgres-init.sh; backup.sh and restore.sh (POSIX sh,

@@ -6,6 +6,11 @@ use crate::{Language, loans::day};
 /// How many works a notice names.
 const WORKS: usize = 10;
 
+/// Whether Polish counts so many as a few, in the nominative: 2–4, 22–24 …, but not 12–14.
+fn polish_few(n: usize) -> bool {
+    matches!(n % 10, 2..=4) && !matches!(n % 100, 12..=14)
+}
+
 /// New parts for somebody: works by title with the labels of the parts.
 pub fn parts(language: Language, ensemble: &str, works: &[(String, Vec<String>)]) -> (String, String) {
     let mut lines: Vec<String> =
@@ -24,7 +29,10 @@ pub fn parts(language: Language, ensemble: &str, works: &[(String, Vec<String>)]
         (Language::Polish, [(title, _)]) => format!("Nowe nuty w zespole {ensemble}: {title}"),
         (Language::English, _) => format!("New music in {ensemble}: {} works", works.len()),
         (Language::German, _) => format!("Neue Noten in {ensemble}: {} Werke", works.len()),
-        (Language::Polish, _) => format!("Nowe nuty w zespole {ensemble}: {} utworów", works.len()),
+        (Language::Polish, _) => {
+            let (n, counted) = (works.len(), if polish_few(works.len()) { "utwory" } else { "utworów" });
+            format!("Nowe nuty w zespole {ensemble}: {n} {counted}")
+        }
     };
     (title, lines.join("\n"))
 }
@@ -79,6 +87,12 @@ mod tests {
         let (title, text) = parts(Language::German, "Band", &many);
         assert_eq!(title, "Neue Noten in Band: 12 Werke");
         assert_eq!((text.lines().count(), text.lines().last()), (11, Some("und 2 weitere")));
+        // Polish counts a few otherwise than many, and 12 to 14 as many.
+        for (n, counted) in [(2, "2 utwory"), (4, "4 utwory"), (5, "5 utworów"), (12, "12 utworów"), (22, "22 utwory")]
+        {
+            let works: Vec<_> = (1..=n).map(work).collect();
+            assert_eq!(parts(Language::Polish, "Band", &works).0, format!("Nowe nuty w zespole Band: {counted}"));
+        }
     }
 
     #[test]

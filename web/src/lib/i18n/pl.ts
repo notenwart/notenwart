@@ -766,3 +766,18 @@ export const pl: Record<string, string> = {
 		'Każda osoba może pobrać kopię swoich danych lub poprosić o ich usunięcie na swoim koncie. Za inną osobę robi to administrator organizacji.',
 
 };
+
+/** For 2–4, 22–24 … (not 12–14), by the English plural, where `pl` counts with the genitive: 3 utwory, but 5 utworów. */
+export const plFew: Record<string, string> = {
+	'{n} rows': '{n} wiersze',
+	'{n} rows have a problem. Fix the file and choose it again – nothing was imported.':
+		'{n} wiersze mają problem. Popraw plik i wybierz go ponownie – nic nie zaimportowano.',
+	'Import {n} rows': 'Importuj {n} wiersze',
+	'{n} pages': '{n} strony',
+	'{n} parts': '{n} głosy',
+	'Delete {n} instruments?': 'Usunąć {n} instrumenty?',
+	'{n} instruments': '{n} instrumenty',
+	'Delete {n} works?': 'Usunąć {n} utwory?',
+	'{n} files': '{n} pliki',
+	'{n} works': '{n} utwory'
+};

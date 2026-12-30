@@ -211,16 +211,28 @@ fn kinds() -> [KindSpec; 6] {
                 "Eintragungen der Leitung in Ihren Stimmen",
                 "Oznaczenia prowadzących w Twoich głosach",
             ),
-            all("{n} parts with new markings", "{n} Stimmen mit neuen Eintragungen", "Głosy z nowymi oznaczeniami: {n}"),
+            all(
+                "{n} parts with new markings",
+                "{n} Stimmen mit neuen Eintragungen",
+                "Głosy z nowymi oznaczeniami: {n}",
+            ),
         ),
         kind(
             LOAN_DUE,
             all("Printed parts to give back", "Geliehene Noten, die zurückgehen", "Wypożyczone nuty do zwrotu"),
-            all("{n} reminders of borrowed parts", "{n} Erinnerungen an geliehene Noten", "Przypomnienia o zwrocie nut: {n}"),
+            all(
+                "{n} reminders of borrowed parts",
+                "{n} Erinnerungen an geliehene Noten",
+                "Przypomnienia o zwrocie nut: {n}",
+            ),
         ),
         kind(
             LINK_ENDING,
-            all("Guest links of yours that end", "Eigene Gastlinks, die enden", "Twoje linki dla gości, które wygasają"),
+            all(
+                "Guest links of yours that end",
+                "Eigene Gastlinks, die enden",
+                "Twoje linki dla gości, które wygasają",
+            ),
             all("{n} guest links that end", "{n} Gastlinks, die enden", "Wygasające linki dla gości: {n}"),
         ),
         kind(

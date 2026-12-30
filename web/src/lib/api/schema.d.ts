@@ -1862,7 +1862,7 @@ export interface components {
              * @description The number of the part; every one if it is missing.
              */
             number?: number | null;
-            /** @description `member`, `leader`, `library` or `admin`, also in German; member if it is missing. */
+            /** @description `member`, `leader`, `library` or `admin`, also in German and Polish; member if it is missing. */
             role?: string | null;
         };
         /** @description A work with its files and parts. */
