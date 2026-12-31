@@ -99,8 +99,9 @@ export async function choose(ensemble: string, on: boolean, status: Status, musi
 	const others = offline.ensembles.filter((id) => id !== ensemble);
 	await kept.putNote('ensembles', on ? [...others, ensemble] : others);
 	await kept.putNote('status', status);
-	// Asks the browser not to make room with the music when the device is full.
-	if (on) await navigator.storage?.persist?.().catch(() => false);
+	// Asks the browser not to make room with the music when the device is full. Firefox asks the person in turn, who may never
+	// answer: the music does not wait for it.
+	if (on) void navigator.storage?.persist?.().catch(() => false);
 	await sync(music);
 }
 

@@ -15,6 +15,8 @@ in the changelogs of [kernoid](https://github.com/kernoid/kernoid/blob/main/CHAN
   ([#3](https://github.com/notenwart/notenwart/pull/3)). OPEN: this version has not been tried on such a tablet yet.
 - Parts kept on the device are shown offline in Firefox 139 on such a tablet, too, and further parts open a little faster: the
   PDF renderer is fetched and compiled once, by the page. By Emil, too ([#3](https://github.com/notenwart/notenwart/pull/3)).
+- "Keep on this device" fetches the parts at once in Firefox, too. It waited until one had answered whether notenwart may store
+  data permanently; whoever overlooked the question had nothing on the device until they opened notenwart again.
 - The PDF renderer is kernoid's, `@kernoid/pdf`, the same as in kernoid's apps: it shows more of what is in a PDF.
 - **Polish**, by Emil ([#4](https://github.com/notenwart/notenwart/pull/4)): the web app, the built-in instruments, tables of
   people, `notenwart tui` and the user guide. What comes from kernoid is in English or German until kernoid speaks Polish:
