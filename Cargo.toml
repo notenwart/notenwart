@@ -4,7 +4,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.99"
 license = "AGPL-3.0-or-later"
@@ -14,12 +14,12 @@ homepage = "https://notenwart.app"
 # Open ranges, so that other programs can build the crates in; Cargo.lock pins the versions, each the newest that is at
 # least 14 days old (scripts/check-age.py).
 [workspace.dependencies]
-notenwart-api = { path = "crates/notenwart-api", version = "0.2.0" }
-notenwart-core = { path = "crates/notenwart-core", version = "0.2.0" }
-notenwart-service = { path = "crates/notenwart-service", version = "0.2.0" }
-notenwart-store = { path = "crates/notenwart-store", version = "0.2.0" }
-notenwart-tui = { path = "crates/notenwart-tui", version = "0.2.0" }
-notenwart-web = { path = "crates/notenwart-web", version = "0.2.0" }
+notenwart-api = { path = "crates/notenwart-api", version = "0.2.1" }
+notenwart-core = { path = "crates/notenwart-core", version = "0.2.1" }
+notenwart-service = { path = "crates/notenwart-service", version = "0.2.1" }
+notenwart-store = { path = "crates/notenwart-store", version = "0.2.1" }
+notenwart-tui = { path = "crates/notenwart-tui", version = "0.2.1" }
+notenwart-web = { path = "crates/notenwart-web", version = "0.2.1" }
 # The server for people and documents, which notenwart is a program on, and what it is built from.
 aktujo-server = "0.11.0"
 aktujo-service = "0.11.0"

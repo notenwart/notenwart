@@ -3934,7 +3934,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aktujo-server",
  "aktujo-service",
@@ -3966,7 +3966,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart-api"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aktujo-server",
  "axum",
@@ -3982,7 +3982,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "lopdf",
  "serde",
@@ -3992,7 +3992,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart-service"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aktujo-server",
  "aktujo-service",
@@ -4013,7 +4013,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart-store"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "kernoid-config",
  "kernoid-store",
@@ -4026,7 +4026,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart-tui"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "jiff",
  "kernoid-http",
@@ -4041,7 +4041,7 @@ dependencies = [
 
 [[package]]
 name = "notenwart-web"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "axum",
  "http-body-util",

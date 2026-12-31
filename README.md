@@ -11,12 +11,12 @@ Self-hosted sheet music library for choirs, orchestras, bands and music schools.
 
 PDFs are uploaded, split into parts and given to ensembles; everyone sees the parts they play – on a phone, a tablet or the
 music stand, also without a connection. With programmes, markings, recordings to practise with, loans of printed parts and guest
-links for substitutes. The web app speaks German and English, and so does a
+links for substitutes. The web app speaks English, German and Polish, and so does a
 small interface for the terminal, `notenwart tui`.
 
 ![My music: an ensemble with a programme and the parts of one member](docs/assets/screenshots/my-music-en.png)
 
-> **Status: early.** 0.2.0 stands on [kernoid](https://github.com/kernoid/kernoid) (accounts, sign-in) and
+> **Status: early.** Since 0.2.0 notenwart stands on [kernoid](https://github.com/kernoid/kernoid) (accounts, sign-in) and
 > [aktujo](https://github.com/aktujo/aktujo) (documents), other than 0.1.0, whose data cannot be taken over. Until 1.0 every
 > minor version may change the API and the settings.
 
@@ -50,7 +50,7 @@ the [user guide](docs/guide/index.md), [auf Deutsch](docs/de/index.md). To build
 | `web/` | The web app's source (Vite, Svelte 5, TypeScript) |
 | `api/openapi.json` | The description of the API, written by `notenwart openapi` – **MIT-licensed**, the base for every client |
 | `deploy/` | Docker Compose, settings to start from, backup and restore |
-| `docs/` | The documentation: user guide in English and German, running a server, design decisions in `docs/rfc/` |
+| `docs/` | The documentation: user guide in English, German and Polish, running a server, design decisions in `docs/rfc/` |
 
 ## The name
 

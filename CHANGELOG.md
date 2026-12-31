@@ -1,19 +1,24 @@
 
 # Changelog
 
-Every user-visible change gets a line under `## [Unreleased]`; a release turns
-that section into the version's.
+Every user-visible change gets a line under `## [Unreleased]
 
-## [Unreleased]
+## [0.2.1] – 2026-12-31
+
+On kernoid 0.13.2 and aktujo 0.11.0. **Upgrading from 0.2.0:** make a backup, stop the old version and start the new one; it
+updates its tables itself, and nothing has to be set. The way back is the backup. What changes in what notenwart stands on is
+in the changelogs of [kernoid](https://github.com/kernoid/kernoid/blob/main/CHANGELOG.md) and
+[aktujo](https://github.com/aktujo/aktujo/blob/main/CHANGELOG.md).
 
 - Parts are shown in Firefox on 32-bit ARM, too, as on older Android e-ink tablets: browsers without WebAssembly's vectors get a
-  build of the PDF renderer without them. All others keep the faster one.
+  build of the PDF renderer without them. All others keep the faster one. Found and first fixed by Emil
+  ([#3](https://github.com/notenwart/notenwart/pull/3)). OPEN: this version has not been tried on such a tablet yet.
 - Parts kept on the device are shown offline in Firefox 139 on such a tablet, too, and further parts open a little faster: the
-  PDF renderer is fetched and compiled once, by the page.
+  PDF renderer is fetched and compiled once, by the page. By Emil, too ([#3](https://github.com/notenwart/notenwart/pull/3)).
 - The PDF renderer is kernoid's, `@kernoid/pdf`, the same as in kernoid's apps: it shows more of what is in a PDF.
-- **Polish**: the web app, the built-in instruments, tables of people, `notenwart tui` and the user guide. What comes from kernoid
-  is in English or German until kernoid speaks Polish: signing in, the account's pages, and also notices – notenwart has them
-  in Polish, but kernoid chooses their language.
+- **Polish**, by Emil ([#4](https://github.com/notenwart/notenwart/pull/4)): the web app, the built-in instruments, tables of
+  people, `notenwart tui` and the user guide. What comes from kernoid is in English or German until kernoid speaks Polish:
+  signing in, the account's pages, and also notices – notenwart has them in Polish, but kernoid chooses their language.
 - The web app takes the first of the browser's languages that it has, no longer German wherever German is among them.
 
 ## [0.2.0] – 2026-12-28

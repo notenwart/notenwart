@@ -15,7 +15,7 @@ name: notenwart
 services:
   notenwart:
     # The released image; NOTENWART_IMAGE picks another, e.g. one built from a checkout: `docker build -t notenwart:local .`.
-    image: ${NOTENWART_IMAGE:-ghcr.io/notenwart/notenwart:0.2.0}
+    image: ${NOTENWART_IMAGE:-ghcr.io/notenwart/notenwart:0.2.1}
     depends_on:
       postgres: { condition: service_healthy }
     environment:
