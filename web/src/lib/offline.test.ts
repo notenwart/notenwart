@@ -59,8 +59,15 @@ it('fetches the markings when they are others, also by leaving another ensemble'
 	expect(marks(marked('band', null), marked('choir', '2'))).toBe(1);
 });
 
-it('fetches the parts while the browser still asks whether they may stay', async () => {
-	const persist = vi.fn(() => new Promise<boolean>(() => {}));
+it.each([
+	['is not answered', () => new Promise<boolean>(() => {})],
+	['is answered with yes', async () => true],
+	['is answered with no', async () => false],
+	['fails', () => Promise.reject(new Error('no'))]
+])('fetches the parts at once when the question whether they may stay %s', async (_, answer) => {
+	device.notes.clear();
+	device.parts.clear();
+	const persist = vi.fn(answer);
 	vi.stubGlobal('navigator', { storage: { persist } });
 	vi.stubGlobal('fetch', async () => new Response('%PDF'));
 	try {
