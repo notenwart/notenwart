@@ -1,7 +1,10 @@
 
 # Changelog
 
-Every user-visible change gets a line under `## [Unreleased]
+Every user-visible change gets a line under `## [Unreleased]`; a release turns
+that section into the version's.
+
+## [Unreleased]
 
 ## [0.2.1] – 2026-12-31
 
