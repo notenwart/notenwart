@@ -21,17 +21,17 @@ notenwart-store = { path = "crates/notenwart-store", version = "0.2.0" }
 notenwart-tui = { path = "crates/notenwart-tui", version = "0.2.0" }
 notenwart-web = { path = "crates/notenwart-web", version = "0.2.0" }
 # The server for people and documents, which notenwart is a program on, and what it is built from.
-aktujo-server = "0.10.0"
-aktujo-service = "0.10.0"
-kernoid-accounts = "0.12.0"
-kernoid-codec = "0.12.0"
-kernoid-config = "0.12.0"
-kernoid-crypt = "0.12.0"
-kernoid-embed = "0.12.0"
-kernoid-http = "0.12.0"
-kernoid-platform = { version = "0.12.0", default-features = false }
-kernoid-runtime = "0.12.0"
-kernoid-store = "0.12.0"
+aktujo-server = "0.11.0"
+aktujo-service = "0.11.0"
+kernoid-accounts = "0.13.2"
+kernoid-codec = "0.13.2"
+kernoid-config = "0.13.2"
+kernoid-crypt = "0.13.2"
+kernoid-embed = "0.13.2"
+kernoid-http = "0.13.2"
+kernoid-platform = { version = "0.13.2", default-features = false }
+kernoid-runtime = "0.13.2"
+kernoid-store = "0.13.2"
 axum = "0.8.9"
 http-body-util = "0.1.5"
 jiff = "1.0.1"

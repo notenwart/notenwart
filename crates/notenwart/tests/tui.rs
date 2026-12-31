@@ -200,8 +200,8 @@ async fn people_ensembles_and_works_from_another_computer() {
         assert_eq!(desk.session.carry_out(Request::Overview).await, Err(Failure::SignedOut));
         assert_eq!(desk.session.sign_out().await, Ok(()), "twice is no failure");
     }
-    // Ended as the program ends. Aborted, its connections would go only with the runtime, and aktujo's thread that
-    // synchronises, which they wait for, needs the runtime.
+    // Ended as the program ends. Aborted, its connections go only with the runtime, for which aktujo's thread that
+    // synchronises waited for ever before aktujo 0.11.
     running.shutdown.cancel();
     served.await.unwrap().unwrap();
     place.remove().await;

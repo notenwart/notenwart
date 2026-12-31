@@ -30,6 +30,6 @@
 	},
 	"dependencies": {
 		"@kernoid/pdf": "0.13.2",
-		"@kernoid/sdk": "0.12.0"
+		"@kernoid/sdk": "0.13.2"
 	}
 }

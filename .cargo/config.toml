@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Unoptimised, putting kernoid's REST routes together takes 1.2 MiB of stack in one function (kernoid 0.13.2). A thread of a
+# test has 2 MiB, and the largest test needed more. The program does it on its main thread, which has 8 MiB.
+[env]
+RUST_MIN_STACK = "4194304"

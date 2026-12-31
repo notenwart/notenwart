@@ -170,8 +170,8 @@ importers:
         specifier: 0.13.2
         version: 0.13.2
       '@kernoid/sdk':
-        specifier: 0.12.0
-        version: 0.12.0
+        specifier: 0.13.2
+        version: 0.13.2
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
         specifier: 7.3.1
@@ -236,8 +236,8 @@ packages:
   '@kernoid/pdf@0.13.2':
     resolution: {integrity: sha512-q38H3tMxZDcbtYqDClJSV1j/edaH55rma558zYppQ+WxKCyVomZ6BZnvqvJXbKcwdLufHzmbhN1IYUOLzmGF+A==}
 
-  '@kernoid/sdk@0.12.0':
-    resolution: {integrity: sha512-MfsPMLpUj2HI+BvSCOddX1rIadc7Ua5Y5Z7mUVStB0vIxEgIRTuAy2LfQebgrDM7dV5AwJgoNWccNMyHqBIPYw==}
+  '@kernoid/sdk@0.13.2':
+    resolution: {integrity: sha512-b0Jxna54sXiR7D3Vsu06jEVSHD/Hfv8MlXkhsEDvwc7OG8RYe9vu1SNJH3l8cHAoYOYhalfN4lYHZTGzFOlIUg==}
 
   '@napi-rs/wasm-runtime@1.2.6':
     resolution: {integrity: sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw==}
@@ -903,7 +903,7 @@ snapshots:
 
   '@kernoid/pdf@0.13.2': {}
 
-  '@kernoid/sdk@0.12.0': {}
+  '@kernoid/sdk@0.13.2': {}
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:

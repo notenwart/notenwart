@@ -88,7 +88,7 @@ impl Service {
         let made = blocking(caller, move |organisation, account| found(organisation, account, &title, language));
         let (space, staff) = made.await?;
         // Notices to people who chose no language are in the organisation's.
-        // kernoid 0.12 accepts only its own languages (en, de); skip setting it for others until kernoid adds them.
+        // kernoid 0.13 accepts only its own languages (en, de); skip setting it for others until kernoid adds them.
         if self.identity.tenant_language(id).await?.is_none()
             && matches!(language, Language::English | Language::German)
         {
