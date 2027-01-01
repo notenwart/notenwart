@@ -1,6 +1,6 @@
 ---
 title: Running a server
-nav_order: 4
+nav_order: 4.5
 permalink: /operations/
 ---
 
