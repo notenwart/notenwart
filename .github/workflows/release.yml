@@ -136,7 +136,8 @@ jobs:
           scripts/publish-crates.sh --allow-dirty $NAMES
 
   # The container image on ghcr.io: the ones `image` built and used once, both architectures under the version (`0.2.0`)
-  # and its line (`0.2`). A version that is there already is left alone, so the job can run again.
+  # and its line (`0.2`), and as `latest` (on another version by hand: latest.yml). A version that is
+  # there already is left alone, so the job can run again.
   ghcr:
     needs: [approve, image]
     runs-on: ubuntu-latest
@@ -168,7 +169,7 @@ jobs:
             docker push "$IMAGE:$version-$arch"
           done
           tags=(-t "$IMAGE:$version")
-          case "$version" in *-*) ;; *) tags+=(-t "$IMAGE:${version%.*}") ;; esac
+          case "$version" in *-*) ;; *) tags+=(-t "$IMAGE:${version%.*}" -t "$IMAGE:latest") ;; esac
           docker buildx imagetools create "${tags[@]}" "$IMAGE:$version-amd64" "$IMAGE:$version-arm64"
           docker buildx imagetools inspect "$IMAGE:$version"
 

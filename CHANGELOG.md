@@ -6,6 +6,8 @@ that section into the version's.
 
 ## [Unreleased]
 
+- The container image's tag `latest` is the newest release; it had stayed at 0.1.0.
+
 ## [0.2.2] – 2027-01-01
 
 On aktujo 0.11.2 and kernoid 0.13.3. An update is recommended to everyone. **Upgrading from 0.2.1:** make a backup, stop the old
