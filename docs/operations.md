@@ -46,7 +46,7 @@ password. Then they sign in at the address, give the library a name and a langua
 | `compose.yaml` | the server, PostgreSQL, Caddy and backups |
 | `Caddyfile` | Caddy's settings |
 
-The server (`ghcr.io/notenwart/notenwart:0.2.1`, for x86-64 and ARM64) runs as a user without rights, 65532, on a file system it can only
+The server (`ghcr.io/notenwart/notenwart:0.2.2`, for x86-64 and ARM64) runs as a user without rights, 65532, on a file system it can only
 read, and writes to two volumes: `originals` and `key`. Docker asks every half minute with `notenwart healthcheck` whether it
 reaches its database and the originals: `docker compose ps` says `healthy`, and `docker compose logs notenwart` what happens.
 The licences of what is in it are at `/usr/share/doc`; `docker compose run --rm notenwart licenses` prints those of the program.
@@ -130,6 +130,11 @@ A PDF may have at most 200 MiB, or what `notenwart.largest_upload` says. **What 
 30 days:** when a work, a file or a part is deleted, its documents go into the bin of the library's space in aktujo, and a
 night after the 30 days they are gone for good. An admin or someone with the role `library` finds them there, and can take
 them out or delete them at once, through aktujo's API.
+
+**Links of aktujo.** Besides notenwart's guest links, which show parts only, aktujo's API can make a link to any document of a space,
+for people without an account; in the library an admin or someone with the role `library` can. A link that does not allow
+downloading shows PDFs and pictures (PNG, JPEG, WebP, GIF). Any other file, a recording for instance, is named there but not
+given: it needs a link that allows downloading.
 
 **Who sees what** is brought in step in the space by a job after every change, at the start and every hour. If a library is
 out of step for longer, the log says "the sharing of a library is not in step" and why.

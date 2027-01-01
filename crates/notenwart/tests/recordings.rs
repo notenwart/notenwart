@@ -142,3 +142,55 @@ async fn whoever_plays_a_work_hears_its_recordings() {
     assert_eq!(status, StatusCode::CREATED, "{again}");
     band.end().await;
 }
+
+/// What someone without an account gets at an address: the status, the type, how it is given, and the bytes.
+async fn given(band: &Band, path: &str) -> (StatusCode, String, String, Vec<u8>) {
+    let answer = band.running.answer("GET", path, "", Value::Null).await;
+    let said = |name| answer.headers().get(name).map_or("", |said| said.to_str().unwrap()).to_owned();
+    let (status, media_type, disposition) =
+        (answer.status(), said(header::CONTENT_TYPE), said(header::CONTENT_DISPOSITION));
+    let bytes = axum::body::to_bytes(answer.into_body(), usize::MAX).await.unwrap();
+    (status, media_type, disposition, bytes.into())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_link_of_aktujo_to_view_shows_a_part_and_gives_no_recording() {
+    let Some(mut band) = Band::new().await else { return };
+    let path = format!("/works/{}/recordings?name=a.wav&title=Concert&origin=recorded&kind=full", band.work);
+    let (status, concert) = ask(&band, "POST", &path, "lib", "", silence(128)).await;
+    assert_eq!(status, StatusCode::CREATED, "{concert}");
+    let document = "SELECT document FROM notenwart.parts WHERE id = $1::uuid
+        UNION ALL SELECT document FROM notenwart.recordings WHERE id = $1::uuid";
+    let mut links = Vec::new();
+    for (id, by) in [(band.parts["Horn 1"].as_str(), "ada"), (concert["id"].as_str().unwrap(), "lib")] {
+        let document: String = sqlx::query_scalar(document).bind(id).fetch_one(&mut band.db).await.unwrap();
+        let path = format!("/aktujo/api/v1/spaces/{}/documents/{document}/links", band.space);
+        // In the library the staff makes them, and no member.
+        let refused = band.running.send("POST", &path, &band.tokens["hana"], json!({"download": true})).await;
+        assert_eq!(refused.0, StatusCode::FORBIDDEN, "{}", refused.1);
+        for download in [false, true] {
+            let (status, link) =
+                band.running.send("POST", &path, &band.tokens[by], json!({"download": download})).await;
+            assert_eq!(status, StatusCode::OK, "{link}");
+            links.push(link["path"].as_str().unwrap().to_owned());
+        }
+    }
+    let [view_part, load_part, view_recording, load_recording] = links.try_into().unwrap();
+
+    // To view: the part is shown, the recording is named and not given.
+    let (status, media_type, disposition, pdf) = given(&band, &format!("{view_part}/0/0")).await;
+    assert_eq!((status, media_type.as_str()), (StatusCode::OK, "application/pdf"));
+    assert!(disposition.starts_with("inline") && pdf.starts_with(b"%PDF"), "{disposition}");
+    assert_eq!(given(&band, &view_recording).await.0, StatusCode::OK);
+    let (status, _, _, page) = given(&band, &format!("{view_recording}/0/0")).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    assert!(!page.starts_with(b"RIFF"));
+
+    // To download: both are given, as files.
+    for (link, begins) in [(load_part, b"%PDF"), (load_recording, b"RIFF")] {
+        let (status, _, disposition, file) = given(&band, &format!("{link}/0/0")).await;
+        assert_eq!(status, StatusCode::OK, "{link}");
+        assert!(disposition.starts_with("attachment") && file.starts_with(begins), "{disposition}");
+    }
+    band.end().await;
+}

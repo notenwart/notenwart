@@ -45,4 +45,6 @@ vite = { name = "Vite", file = "scripts/licenses/vite.txt" }
 aktujo-api = "LICENSE"
 aktujo-server = "LICENSE"
 aktujo-web = "LICENSE"
+# Under the MIT licence: the text is LICENSE-MIT of its repository.
+aktujo-i18n = "scripts/licenses/aktujo-i18n.txt"
 nom-language = "scripts/licenses/nom.txt"

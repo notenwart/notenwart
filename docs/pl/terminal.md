@@ -31,7 +31,7 @@ dostęp do swojego publicznego adresu) albo z obrazu na innej maszynie:
 
 ```sh
 docker compose exec notenwart notenwart tui
-docker run --rm -it ghcr.io/notenwart/notenwart:0.2.1 tui --server https://music.example.org
+docker run --rm -it ghcr.io/notenwart/notenwart:0.2.2 tui --server https://music.example.org
 ```
 
 Program pyta o adres e-mail i hasło oraz – jeśli konto ma weryfikację dwuetapową – o kod z aplikacji uwierzytelniającej lub kod

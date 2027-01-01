@@ -4,7 +4,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 rust-version = "1.99"
 license = "AGPL-3.0-or-later"
@@ -14,24 +14,24 @@ homepage = "https://notenwart.app"
 # Open ranges, so that other programs can build the crates in; Cargo.lock pins the versions, each the newest that is at
 # least 14 days old (scripts/check-age.py).
 [workspace.dependencies]
-notenwart-api = { path = "crates/notenwart-api", version = "0.2.1" }
-notenwart-core = { path = "crates/notenwart-core", version = "0.2.1" }
-notenwart-service = { path = "crates/notenwart-service", version = "0.2.1" }
-notenwart-store = { path = "crates/notenwart-store", version = "0.2.1" }
-notenwart-tui = { path = "crates/notenwart-tui", version = "0.2.1" }
-notenwart-web = { path = "crates/notenwart-web", version = "0.2.1" }
+notenwart-api = { path = "crates/notenwart-api", version = "0.2.2" }
+notenwart-core = { path = "crates/notenwart-core", version = "0.2.2" }
+notenwart-service = { path = "crates/notenwart-service", version = "0.2.2" }
+notenwart-store = { path = "crates/notenwart-store", version = "0.2.2" }
+notenwart-tui = { path = "crates/notenwart-tui", version = "0.2.2" }
+notenwart-web = { path = "crates/notenwart-web", version = "0.2.2" }
 # The server for people and documents, which notenwart is a program on, and what it is built from.
-aktujo-server = "0.11.0"
-aktujo-service = "0.11.0"
-kernoid-accounts = "0.13.2"
-kernoid-codec = "0.13.2"
-kernoid-config = "0.13.2"
-kernoid-crypt = "0.13.2"
-kernoid-embed = "0.13.2"
-kernoid-http = "0.13.2"
-kernoid-platform = { version = "0.13.2", default-features = false }
-kernoid-runtime = "0.13.2"
-kernoid-store = "0.13.2"
+aktujo-server = "0.11.2"
+aktujo-service = "0.11.2"
+kernoid-accounts = "0.13.3"
+kernoid-codec = "0.13.3"
+kernoid-config = "0.13.3"
+kernoid-crypt = "0.13.3"
+kernoid-embed = "0.13.3"
+kernoid-http = "0.13.3"
+kernoid-platform = { version = "0.13.3", default-features = false }
+kernoid-runtime = "0.13.3"
+kernoid-store = "0.13.3"
 axum = "0.8.9"
 http-body-util = "0.1.5"
 jiff = "1.0.1"

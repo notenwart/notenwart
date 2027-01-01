@@ -30,7 +30,7 @@ seine öffentliche Adresse selbst erreichen muss, oder mit dem Image anderswo:
 
 ```sh
 docker compose exec -e LANG=de_DE.UTF-8 notenwart notenwart tui
-docker run --rm -it -e LANG=de_DE.UTF-8 ghcr.io/notenwart/notenwart:0.2.1 tui --server https://music.example.org
+docker run --rm -it -e LANG=de_DE.UTF-8 ghcr.io/notenwart/notenwart:0.2.2 tui --server https://music.example.org
 ```
 
 Es fragt nach deiner E-Mail-Adresse und deinem Passwort und, falls dein Konto das hat, nach einem Code deiner Authenticator-App oder

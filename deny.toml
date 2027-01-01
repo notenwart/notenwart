@@ -12,7 +12,7 @@ unmaintained = "workspace"
 # Four of rpgp 0.21's dependencies, which kernoid's accounts bring. The server does one thing with OpenPGP: it reads the public recovery key an
 # administrator may set and checks its self-signatures. No secret key is made, read or used, and kernoid's mail is not
 # built in. Three of the four are about secret keys, the fourth is about a backend that is not built. Checked for
-# notenwart in the source of kernoid 0.13.2 on 2026-12-31. None has a version with the fix that rpgp takes. To be looked
+# notenwart in the source of kernoid 0.13.3 on 2027-01-01. None has a version with the fix that rpgp takes. To be looked
 # at again with each kernoid.
 ignore = [
   { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 has the AVX-512 backend only on nightly; notenwart is built with stable. What it signs with is 5.1.0" },

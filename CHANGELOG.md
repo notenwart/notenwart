@@ -6,6 +6,18 @@ that section into the version's.
 
 ## [Unreleased]
 
+## [0.2.2] – 2027-01-01
+
+On aktujo 0.11.2 and kernoid 0.13.3. An update is recommended to everyone. **Upgrading from 0.2.1:** make a backup, stop the old
+version and start the new one; it updates its tables itself, and nothing has to be set. The way back is the backup.
+
+- **Security:** a link made with aktujo's API that does not allow downloading gave every file to be shown in the browser; an HTML or
+  SVG file could make the guest's browser connect to another server. It is fixed in aktujo 0.11.2
+  ([GHSA-975w-cmf8-h365](https://github.com/aktujo/aktujo/security/advisories/GHSA-975w-cmf8-h365), severity low) and concerns
+  notenwart 0.2.0 and 0.2.1. notenwart's own guest links show parts only and are not affected.
+- **Such a link now shows PDFs and pictures** (PNG, JPEG, WebP, GIF). Any other file, a recording for instance, is named there, with
+  a note, but not given; for those, make a link that allows downloading.
+
 ## [0.2.1] – 2026-12-31
 
 On kernoid 0.13.2 and aktujo 0.11.0. **Upgrading from 0.2.0:** make a backup, stop the old version and start the new one; it
