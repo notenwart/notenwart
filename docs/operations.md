@@ -46,7 +46,7 @@ password. Then they sign in at the address, give the library a name and a langua
 | `compose.yaml` | the server, PostgreSQL, Caddy and backups |
 | `Caddyfile` | Caddy's settings |
 
-The server (`ghcr.io/notenwart/notenwart:0.2.2`, for x86-64 and ARM64) runs as a user without rights, 65532, on a file system it can only
+The server (`ghcr.io/notenwart/notenwart:0.3.0`, for x86-64 and ARM64) runs as a user without rights, 65532, on a file system it can only
 read, and writes to two volumes: `originals` and `key`. Docker asks every half minute with `notenwart healthcheck` whether it
 reaches its database and the originals: `docker compose ps` says `healthy`, and `docker compose logs notenwart` what happens.
 The licences of what is in it are at `/usr/share/doc`; `docker compose run --rm notenwart licenses` prints those of the program.

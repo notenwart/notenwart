@@ -6,6 +6,12 @@ that section into the version's.
 
 ## [Unreleased]
 
+## [0.3.0] – 2027-01-02
+
+notenwart also runs on one computer, without a server. On aktujo 0.11.2 and kernoid 0.13.3, as 0.2.2. **Upgrading a server from 0.2.0
+or later:** make a backup, stop the old version and start the new one; nothing has to be set. After 0.2.2 the tables stay as they
+are, so 0.2.2 can be started on them again.
+
 - **On one computer, without a server:** `notenwart local` runs a library for one person, without Docker, PostgreSQL, settings or
   an account. It shows a link that opens the web app on this computer; nothing else gets an answer. Tables and files are encrypted,
   with the key in the key store of the system ([guide](https://notenwart.dev/guide/local/)).

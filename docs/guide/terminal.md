@@ -29,7 +29,7 @@ reach its public address itself, or from an image elsewhere:
 
 ```sh
 docker compose exec notenwart notenwart tui
-docker run --rm -it ghcr.io/notenwart/notenwart:0.2.2 tui --server https://music.example.org
+docker run --rm -it ghcr.io/notenwart/notenwart:0.3.0 tui --server https://music.example.org
 ```
 
 It asks for your email address and password and, if your account has one, for a code of your authenticator app or a recovery code.
