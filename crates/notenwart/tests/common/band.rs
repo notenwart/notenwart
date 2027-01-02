@@ -137,9 +137,14 @@ impl Band {
     }
 
     pub async fn is_in_step(&mut self, expected: &[(&'static str, &[&str])]) {
+        self.is_in_step_with(&LABELS, expected).await;
+    }
+
+    /// As [`is_in_step`](Self::is_in_step), when the work has other parts.
+    pub async fn is_in_step_with(&mut self, all: &[&str], expected: &[(&'static str, &[&str])]) {
         let mut wanted: BTreeMap<&str, BTreeSet<String>> = self.tokens.keys().map(|name| (*name, set(&[]))).collect();
-        wanted.insert("ada", set(&LABELS));
-        wanted.insert("lib", set(&LABELS));
+        wanted.insert("ada", set(all));
+        wanted.insert("lib", set(all));
         for (name, labels) in expected {
             wanted.insert(name, set(labels));
         }
@@ -176,7 +181,7 @@ impl Band {
             for (name, labels) in &wanted {
                 let mut labels = labels.clone();
                 // Whoever sees a work in full sees its file.
-                if labels.len() == LABELS.len() {
+                if labels.len() == all.len() {
                     labels.insert("source".into());
                 }
                 let mut shown = BTreeSet::new();

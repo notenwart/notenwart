@@ -134,7 +134,7 @@ impl Upkeep {
         let Some(library) = libraries::find(&self.db, id).await? else { return Ok(()) };
         let wanted = sharing::wanted(&self.server, id).await?;
         // What is to go into the bin yet must not be uploaded again meanwhile.
-        let _filing = wanted.binned.values().any(|is_there| !is_there).then_some(filing);
+        let filing = wanted.binned.values().any(|is_there| !is_there).then_some(filing);
         let language = Language::of_code(&library.language).ok_or(Error::Broken)?;
         let organisation = self.organisations.get(&id.to_string()).await?;
         let (space, staff) = (parsed(&library.space)?, parsed(&library.staff)?);
@@ -151,10 +151,31 @@ impl Upkeep {
             sharing::insert_group(&self.server, id, key, &group.to_string()).await?;
             sharing.groups.insert(key, group);
         }
-        let (gone, binned, failed) = blocking(move || {
-            let (binned, failed) = sharing.show()?;
+        let sharing = Arc::new(sharing);
+        let showing = sharing.clone();
+        let (changes, mut binned) = blocking(move || showing.changes()).await?;
+        let mut refused = BTreeSet::new();
+        for some in changes.chunks(AT_ONCE) {
+            let (showing, mut some) = (sharing.clone(), some.to_vec());
+            // What went into the bin since the tables were read was shown to the staff alone with it, and stays so. And
+            // nothing goes there while this is written.
+            let _filing = if filing.is_none() {
+                let filing = self.filing.0.lock().await;
+                let now = sharing::binned_now(&self.server, id).await?;
+                let before = &sharing.wanted.binned;
+                let is_new = |document: &String| now.contains_key(document) && !before.contains_key(document);
+                some.retain(|(document, _)| !is_new(&document.to_string()));
+                Some(filing)
+            } else {
+                None
+            };
+            refused.extend(blocking(move || showing.change(some)).await?);
+        }
+        binned.retain(|document| !refused.iter().any(|refused| refused.to_string() == *document));
+        let failed = refused.len();
+        let gone = blocking(move || {
             sharing.put_in()?;
-            Ok((sharing.remove_groups()?, binned, failed))
+            sharing.remove_groups()
         })
         .await?;
         sharing::remove_groups(&self.server, &gone).await?;
@@ -224,6 +245,9 @@ struct Belongs {
     name: String,
     persons: BTreeSet<PersonId>,
 }
+
+/// What is to change of which document.
+type Changes = Vec<(DocumentId, Change)>;
 
 /// One run for one library.
 struct Sharing {
@@ -315,9 +339,9 @@ impl Sharing {
         Ok(made)
     }
 
-    /// Shows every document to whom it is for. What went into the bin, and how many documents could not be changed.
-    fn show(&self) -> Result<(Vec<String>, usize)> {
-        let mut changes: Vec<(DocumentId, Change)> = Vec::new();
+    /// What is to change so that every document is shown to whom it is for, and what goes into the bin with it.
+    fn changes(&self) -> Result<(Changes, Vec<String>)> {
+        let mut changes = Changes::new();
         let mut binned = Vec::new();
         {
             let workspace = self.organisation.lock();
@@ -359,27 +383,22 @@ impl Sharing {
                 }
             }
         }
-        let refused = self.change(changes)?;
-        binned.retain(|document| !refused.iter().any(|refused| refused.to_string() == *document));
-        Ok((binned, refused.len()))
+        Ok((changes, binned))
     }
 
-    /// Changes documents, some at a time. Those that were refused are left out, and returned.
-    fn change(&self, changes: Vec<(DocumentId, Change)>) -> Result<BTreeSet<DocumentId>> {
+    /// Changes documents at once. Those that were refused are left out, and returned.
+    fn change(&self, mut some: Changes) -> Result<BTreeSet<DocumentId>> {
         let mut refused = BTreeSet::new();
-        for some in changes.chunks(AT_ONCE) {
-            let mut some = some.to_vec();
-            while !some.is_empty() {
-                let answer = self.organisation.lock().change(&self.space, &some);
-                match answer {
-                    Ok(_) => break,
-                    Err(aktujo_service::Refused { document: Some(document), error }) => {
-                        tracing::error!(%document, %error, "a document is not shown to whom it is for");
-                        some.retain(|(other, _)| *other != document);
-                        refused.insert(document);
-                    }
-                    Err(answer) => return Err(answer.error.into()),
+        while !some.is_empty() {
+            let answer = self.organisation.lock().change(&self.space, &some);
+            match answer {
+                Ok(_) => break,
+                Err(aktujo_service::Refused { document: Some(document), error }) => {
+                    tracing::error!(%document, %error, "a document is not shown to whom it is for");
+                    some.retain(|(other, _)| *other != document);
+                    refused.insert(document);
                 }
+                Err(answer) => return Err(answer.error.into()),
             }
         }
         Ok(refused)

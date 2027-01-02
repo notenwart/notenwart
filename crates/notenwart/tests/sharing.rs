@@ -12,6 +12,7 @@ use common::{
 use kernoid_platform::jobs::kernoid_jobs::NewJob;
 use lopdf::Document;
 use serde_json::{Value, json};
+use sqlx::Connection;
 
 const HANA: (&str, &[&str]) = ("hana", &["Horn 1", "Horn"]);
 const HUGO: (&str, &[&str]) = ("hugo", &["Horn 1", "Horn 2", "Horn"]);
@@ -212,6 +213,45 @@ async fn what_changed_elsewhere_is_made_good() {
     band.running.server.stop().await.unwrap();
     band.running = band.place.start().await;
     band.is_in_step(&[LEA, HANA]).await;
+    band.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_is_deleted_while_the_job_runs_is_not_shown_again() {
+    let Some(mut band) = Band::new().await else { return };
+    band.is_in_step(&[LEA, HANA, HUGO, TINA]).await;
+    let (document,): (String,) = sqlx::query_as("SELECT document FROM notenwart.parts WHERE label = 'Tuba'")
+        .fetch_one(&mut band.db)
+        .await
+        .unwrap();
+    let waits = async |band: &mut Band, table: &str| {
+        let asked = "SELECT count(*) FROM pg_locks WHERE NOT granted AND relation = $1::regclass";
+        sqlx::query_scalar::<_, i64>(asked).bind(table).fetch_one(&mut band.db).await.unwrap() > 0
+    };
+
+    // The job has read the tables, and waits to write down the group it made for somebody new.
+    let (mut groups, mut binned) = (band.place.database().await, band.place.database().await);
+    let mut groups = groups.begin().await.unwrap();
+    sqlx::query("LOCK TABLE notenwart.ensemble_groups IN SHARE MODE").execute(&mut *groups).await.unwrap();
+    band.member("sam", false, &[("Test tuba", Some(2))]).await;
+    until("the job made the group", async || waits(&mut band, "notenwart.ensemble_groups").await).await;
+
+    // Meanwhile a part is deleted: at once nobody but the staff sees it.
+    let part = band.parts.remove("Tuba").unwrap();
+    band.done("DELETE", &format!("/parts/{part}"), Value::Null).await;
+    assert!(!band.is_shown("lea", &document).await && !band.is_shown("tina", &document).await);
+
+    // The job goes on with what it read before, until it has shown everything.
+    let mut binned = binned.begin().await.unwrap();
+    sqlx::query("LOCK TABLE notenwart.binned IN SHARE MODE").execute(&mut *binned).await.unwrap();
+    groups.commit().await.unwrap();
+    until("the job has shown everything", async || waits(&mut band, "notenwart.binned").await).await;
+    assert!(!band.is_shown("lea", &document).await && !band.is_shown("tina", &document).await);
+    assert!(band.is_shown("ada", &document).await);
+    binned.commit().await.unwrap();
+
+    let labels = ["Horn 1", "Horn 2", "Horn", "Score"];
+    band.is_in_step_with(&labels, &[("lea", &labels), HANA, HUGO]).await;
     band.end().await;
 }
 
