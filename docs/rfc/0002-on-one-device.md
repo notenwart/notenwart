@@ -30,6 +30,7 @@ One folder:
 |---|---|
 | `notenwart.json` | the format, the name of the key and how to tell whether one is right; nothing about anyone |
 | `notenwart.db` | notenwart's tables, SQLite encrypted by SQLCipher |
+| `copies/` | `<version>.db`: the tables as they were before a migration from that version, with the same key; the newest three |
 | `aktujo/` | the space with the documents, as aktujo keeps it, encrypted |
 | `lock` | held by the one program that works in the folder |
 
@@ -41,6 +42,11 @@ it is gone, so is the library: an export is the backup.
 turns it into SQLite's for a device; where that does not do, SQLite's own text stands beside it. Ids are UUIDs, moments UTC text with
 microseconds, lists JSON. Every query is tested on both. The
 program closes the SQLite file before it ends (`Local::end`): an open one can crash SQLCipher while the process exits.
+
+**Before a migration** the tables are copied (`VACUUM INTO`, which encrypts with the key of the connection), and the copy is written
+once more to see that the migration has room. Without a copy nothing is migrated (`failed`, code `folder`). To go back, a person puts the
+copy in the place of `notenwart.db`, without the files `-wal` and `-shm` beside it, and starts the older program. That is for a mishap
+right after an update: what aktujo keeps is not in the copy, an older aktujo may not read it any more, and what was done since is missing.
 
 ## Who gets an answer
 

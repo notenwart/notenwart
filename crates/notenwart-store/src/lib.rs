@@ -50,6 +50,10 @@ pub enum StoreError {
     Sqlite(String),
     #[error("this build cannot encrypt its tables: SQLCipher is missing")]
     NotEncrypted,
+    #[error(
+        "the tables have to change for this notenwart, and no copy of them could be made before; they were left as they are: {0}"
+    )]
+    NoCopy(String),
 }
 
 /// Brings the tables up to date as the owner of the database (`migrate_url`, else `url`), lets the role the server works

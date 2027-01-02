@@ -136,6 +136,7 @@ impl Local {
         let tables = notenwart_store::sqlite::open(&folder.tables(), &folder.tables_key(), migrating).await;
         let db = Db::from(tables.map_err(|error| match error {
             StoreError::Newer => Failed::newer(&start.folder),
+            StoreError::NoCopy(_) => Failed::new(Code::Folder, error.to_string()),
             error => Failed::other(error),
         })?);
         match Self::with(&db, &folder, start.name, start.library, start.secret, reader).await {

@@ -4,6 +4,7 @@
 //! - `notenwart.json`: the format, which secret it takes, and how to tell whether one is the right one; nothing about
 //!   anyone.
 //! - `notenwart.db`: notenwart's own tables, encrypted.
+//! - `copies`: of the tables, each from before a newer notenwart changed them, encrypted as they are.
 //! - `aktujo`: the library's space – documents and their originals –, as aktujo keeps it, encrypted.
 //! - `lock`: held by the one program that works in it.
 
@@ -128,6 +129,7 @@ fn make(path: &Path) -> io::Result<()> {
     if let Some(above) = path.parent() {
         fs::create_dir_all(above)?;
     }
+    #[cfg_attr(not(unix), expect(unused_mut, reason = "only Unix has rights to set"))]
     let mut folder = fs::DirBuilder::new();
     #[cfg(unix)]
     std::os::unix::fs::DirBuilderExt::mode(&mut folder, 0o700);
