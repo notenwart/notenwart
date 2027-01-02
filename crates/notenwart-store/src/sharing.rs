@@ -215,11 +215,6 @@ pub async fn wanted(db: &PgPool, organisation: Uuid) -> Result<Wanted> {
     Ok(wanted)
 }
 
-/// Documents that belong into the bin as of now, and whether they were put there.
-pub async fn binned_now(db: &PgPool, organisation: Uuid) -> Result<BTreeMap<String, bool>> {
-    binned(&mut *db.acquire().await?, organisation).await
-}
-
 async fn binned(db: &mut PgConnection, organisation: Uuid) -> Result<BTreeMap<String, bool>> {
     let rows = sqlx::query!("SELECT document, is_there FROM notenwart.binned WHERE organisation = $1", organisation)
         .fetch_all(db)

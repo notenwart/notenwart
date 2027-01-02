@@ -12,7 +12,7 @@ use common::{
 use kernoid_platform::jobs::kernoid_jobs::NewJob;
 use lopdf::Document;
 use serde_json::{Value, json};
-use sqlx::Connection;
+use sqlx::{AssertSqlSafe, Executor, PgConnection};
 
 const HANA: (&str, &[&str]) = ("hana", &["Horn 1", "Horn"]);
 const HUGO: (&str, &[&str]) = ("hugo", &["Horn 1", "Horn 2", "Horn"]);
@@ -216,42 +216,131 @@ async fn what_changed_elsewhere_is_made_good() {
     band.end().await;
 }
 
+/// A job that is held twice: where it has read the tables and made a group, and has shown nothing yet; and where it has
+/// shown everything. It writes at both places, and there the database has it wait for a lock of this test's.
+struct Held(PgConnection);
+
+const WAITS: &str = "
+    CREATE FUNCTION waits() RETURNS trigger LANGUAGE plpgsql AS
+        $$ BEGIN PERFORM pg_advisory_xact_lock(TG_ARGV[0]::bigint); RETURN NULL; END $$;
+    CREATE TRIGGER begun AFTER INSERT ON notenwart.ensemble_groups FOR EACH STATEMENT EXECUTE FUNCTION waits(1);
+    CREATE TRIGGER shown AFTER DELETE ON notenwart.ensemble_groups FOR EACH STATEMENT EXECUTE FUNCTION waits(2);
+    SELECT pg_advisory_lock(1)";
+
+impl Held {
+    async fn hold(band: &mut Band) -> Held {
+        let mut held = band.place.database().await;
+        held.execute(WAITS).await.unwrap();
+        // For somebody new on an instrument nobody plays yet.
+        band.member("nora", false, &[("Test tuba", Some(2))]).await;
+        waits_at(band, 1).await;
+        held.execute("SELECT pg_advisory_lock(2)").await.unwrap();
+        Held(held)
+    }
+
+    /// Lets it go on until it has shown everything, and has `look` see what it showed before the next job runs.
+    async fn go_on(mut self, band: &mut Band, look: impl AsyncFnOnce(&mut Band)) {
+        self.0.execute("SELECT pg_advisory_unlock(1)").await.unwrap();
+        waits_at(band, 2).await;
+        look(band).await;
+        self.0.execute("SELECT pg_advisory_unlock(2)").await.unwrap();
+    }
+}
+
+async fn waits_at(band: &mut Band, place: i64) {
+    let asked = "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted AND objid::bigint = $1
+                 AND database = (SELECT oid FROM pg_database WHERE datname = current_database())";
+    let waits = async || sqlx::query_scalar::<_, i64>(asked).bind(place).fetch_one(&mut band.db).await.unwrap() == 1;
+    until("the job waits", waits).await;
+}
+
+async fn document_of(band: &mut Band, label: &str) -> String {
+    let asked = sqlx::query_scalar("SELECT document FROM notenwart.parts WHERE label = $1").bind(label);
+    asked.fetch_one(&mut band.db).await.unwrap()
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn what_is_deleted_while_the_job_runs_is_not_shown_again() {
     let Some(mut band) = Band::new().await else { return };
     band.is_in_step(&[LEA, HANA, HUGO, TINA]).await;
-    let (document,): (String,) = sqlx::query_as("SELECT document FROM notenwart.parts WHERE label = 'Tuba'")
-        .fetch_one(&mut band.db)
-        .await
-        .unwrap();
-    let waits = async |band: &mut Band, table: &str| {
-        let asked = "SELECT count(*) FROM pg_locks WHERE NOT granted AND relation = $1::regclass";
-        sqlx::query_scalar::<_, i64>(asked).bind(table).fetch_one(&mut band.db).await.unwrap() > 0
-    };
-
-    // The job has read the tables, and waits to write down the group it made for somebody new.
-    let (mut groups, mut binned) = (band.place.database().await, band.place.database().await);
-    let mut groups = groups.begin().await.unwrap();
-    sqlx::query("LOCK TABLE notenwart.ensemble_groups IN SHARE MODE").execute(&mut *groups).await.unwrap();
-    band.member("sam", false, &[("Test tuba", Some(2))]).await;
-    until("the job made the group", async || waits(&mut band, "notenwart.ensemble_groups").await).await;
-
-    // Meanwhile a part is deleted: at once nobody but the staff sees it.
+    let document = document_of(&mut band, "Tuba").await;
+    let held = Held::hold(&mut band).await;
+    // At once nobody but the staff sees it.
     let part = band.parts.remove("Tuba").unwrap();
     band.done("DELETE", &format!("/parts/{part}"), Value::Null).await;
-    assert!(!band.is_shown("lea", &document).await && !band.is_shown("tina", &document).await);
-
-    // The job goes on with what it read before, until it has shown everything.
-    let mut binned = binned.begin().await.unwrap();
-    sqlx::query("LOCK TABLE notenwart.binned IN SHARE MODE").execute(&mut *binned).await.unwrap();
-    groups.commit().await.unwrap();
-    until("the job has shown everything", async || waits(&mut band, "notenwart.binned").await).await;
-    assert!(!band.is_shown("lea", &document).await && !band.is_shown("tina", &document).await);
-    assert!(band.is_shown("ada", &document).await);
-    binned.commit().await.unwrap();
-
+    let look = async |band: &mut Band| {
+        assert!(!band.is_shown("lea", &document).await && !band.is_shown("tina", &document).await);
+        assert!(band.is_shown("ada", &document).await);
+    };
+    look(&mut band).await;
+    held.go_on(&mut band, look).await;
     let labels = ["Horn 1", "Horn 2", "Horn", "Score"];
     band.is_in_step_with(&labels, &[("lea", &labels), HANA, HUGO]).await;
+    band.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_that_moves_to_another_work_while_the_job_runs_is_shown_as_there() {
+    let Some(mut band) = Band::new().await else { return };
+    band.is_in_step(&[LEA, HANA, HUGO, TINA]).await;
+    let document: String =
+        sqlx::query_scalar("SELECT document FROM notenwart.sources").fetch_one(&mut band.db).await.unwrap();
+    let held = Held::hold(&mut band).await;
+    band.done("DELETE", &format!("/sources/{}", band.source), Value::Null).await;
+    // The same file again, of a work no ensemble plays.
+    let other = band.running.add("/works", &band.tokens["ada"], json!({"title": "Waltz"})).await;
+    let (status, answer) = band.running.upload(&band.tokens["ada"], &other, "waltz.pdf", sample_pdf(5)).await;
+    assert!(status.is_success(), "{answer}");
+    let (again,): (String,) =
+        sqlx::query_as("SELECT document FROM notenwart.sources").fetch_one(&mut band.db).await.unwrap();
+    assert_eq!(again, document);
+    let look = async |band: &mut Band| {
+        assert!(!band.is_shown("lea", &document).await);
+        assert!(band.is_shown("ada", &document).await);
+    };
+    held.go_on(&mut band, look).await;
+    band.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn what_is_taken_back_while_the_job_runs_is_not_given() {
+    let Some(mut band) = Band::new().await else { return };
+    band.is_in_step(&[LEA, HANA, HUGO, TINA]).await;
+    let (score, horn) = (document_of(&mut band, "Score").await, document_of(&mut band, "Horn 1").await);
+    // Written past the program, so that the job that is held is the first to learn of them.
+    let (ensemble, sam, otto) = (&band.ensemble, &band.ids["sam"], &band.ids["otto"]);
+    let given = format!(
+        "INSERT INTO notenwart.part_grants (ensemble, account, part) VALUES ('{ensemble}', '{sam}', '{}');
+         INSERT INTO notenwart.ensemble_members (ensemble, account) VALUES ('{ensemble}', '{otto}');
+         INSERT INTO notenwart.ensemble_member_plays (ensemble, account, instrument, number)
+             VALUES ('{ensemble}', '{otto}', '{}', 1)",
+        band.parts["Score"], band.instruments["Test horn"]
+    );
+    let to_sam = format!("/ensembles/{ensemble}/grants/{sam}/{}", band.parts["Score"]);
+    band.place.database().await.execute(AssertSqlSafe(given)).await.unwrap();
+    let held = Held::hold(&mut band).await;
+    band.done("DELETE", &to_sam, Value::Null).await;
+    band.done("DELETE", &format!("/ensembles/{}/members/{}", band.ensemble, band.ids["otto"]), Value::Null).await;
+    let look = async |band: &mut Band| {
+        assert!(!band.is_shown("sam", &score).await, "a single part");
+        assert!(!band.is_shown("otto", &horn).await, "a seat");
+    };
+    held.go_on(&mut band, look).await;
+    band.end().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn whoever_is_removed_while_the_job_runs_sees_nothing_more() {
+    let Some(mut band) = Band::new().await else { return };
+    band.is_in_step(&[LEA, HANA, HUGO, TINA]).await;
+    let horn = document_of(&mut band, "Horn 1").await;
+    let held = Held::hold(&mut band).await;
+    band.done("DELETE", &format!("/people/{}", band.ids["hana"]), Value::Null).await;
+    assert!(!band.is_shown("hana", &horn).await);
+    held.go_on(&mut band, async |band: &mut Band| assert!(!band.is_shown("hana", &horn).await)).await;
+    // And the next one is in step again.
+    until("the part is shown to the others", async || band.is_shown("hugo", &horn).await).await;
+    assert!(!band.is_shown("hana", &horn).await);
     band.end().await;
 }
 
