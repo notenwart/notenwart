@@ -4,8 +4,10 @@
 //! this code.
 
 mod answers;
+mod asked;
 mod guests;
 mod loans;
+pub mod local;
 mod logos;
 mod markings;
 mod music;
@@ -15,7 +17,6 @@ mod system;
 mod views;
 mod works;
 
-use aktujo_server::Caller;
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, State, rejection::JsonRejection},
@@ -27,6 +28,7 @@ use utoipa::OpenApi;
 use uuid::Uuid;
 
 use answers::{Answer, Refused, to_the_end};
+use asked::Asked;
 use views::{
     AddedPerson, ChangedPeople, ImportResult, ImportedTable, NewLibrary, NewPerson, NewRole, PasswordLink, PersonView,
     Problem, StatusView,
@@ -66,7 +68,7 @@ type Body<T> = Result<Json<T>, JsonRejection>;
         markings::write_shared, markings::marked, recordings::recordings, recordings::add_recording,
         recordings::change_recording, recordings::remove_recording, recordings::recording_file, loans::loans, loans::work_loans, loans::borrowed, loans::lend, loans::change_loan,
         loans::remove_loan, guests::guest_links, guests::add_guest_link, guests::revoke_guest_link, guests::guest,
-        guests::guest_file, system::system, system::tick, system::try_notice
+        guests::guest_file, system::system, system::tick, system::try_notice, local::session, local::browser, local::open
     ),
     tags(
         (name = "library", description = "The library of the organisation and who asks"),
@@ -76,7 +78,8 @@ type Body<T> = Result<Json<T>, JsonRejection>;
         (name = "guests", description = "Links to parts for people without an account"),
         (name = "loans", description = "Printed parts lent from the archive"),
         (name = "instruments", description = "The instruments and their families"),
-        (name = "ensembles", description = "Ensembles, who is in them and what they play")
+        (name = "ensembles", description = "Ensembles, who is in them and what they play"),
+        (name = "local", description = "notenwart on one device (`notenwart local`), for one person without an account")
     )
 )]
 struct Description;
@@ -126,7 +129,7 @@ fn at(path: &str) -> String {
 /// Who asks, and whether the organisation has a library they are in.
 #[utoipa::path(get, path = "/notenwart/api/v1/status", tag = "library",
     responses((status = 200, body = StatusView), (status = 401)))]
-async fn status(State(service): State<Service>, caller: Caller) -> Answer<Json<StatusView>> {
+async fn status(State(service): State<Service>, Asked(caller): Asked) -> Answer<Json<StatusView>> {
     Ok(Json(service.status(&caller).await?.into()))
 }
 
@@ -134,7 +137,7 @@ async fn status(State(service): State<Service>, caller: Caller) -> Answer<Json<S
 #[utoipa::path(post, path = "/notenwart/api/v1/library", tag = "library", request_body = NewLibrary,
     responses((status = 204), (status = 403, body = Problem), (status = 409, body = Problem),
         (status = 422, body = Problem)))]
-async fn set_up(State(service): State<Service>, caller: Caller, body: Body<NewLibrary>) -> Answer<StatusCode> {
+async fn set_up(State(service): State<Service>, Asked(caller): Asked, body: Body<NewLibrary>) -> Answer<StatusCode> {
     let Json(new) = body?;
     to_the_end(async move { service.set_up(&caller, &new.name, new.language.into()).await }).await?;
     Ok(StatusCode::NO_CONTENT)
@@ -143,7 +146,7 @@ async fn set_up(State(service): State<Service>, caller: Caller, body: Body<NewLi
 /// Everyone in the library, for the roles admin and library.
 #[utoipa::path(get, path = "/notenwart/api/v1/people", tag = "people",
     responses((status = 200, body = Vec<PersonView>), (status = 403, body = Problem)))]
-async fn people(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<PersonView>>> {
+async fn people(State(service): State<Service>, Asked(caller): Asked) -> Answer<Json<Vec<PersonView>>> {
     Ok(Json(service.people(&caller).await?.into_iter().map(Into::into).collect()))
 }
 
@@ -154,7 +157,7 @@ async fn people(State(service): State<Service>, caller: Caller) -> Answer<Json<V
         (status = 422, body = Problem)))]
 async fn add_person(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     body: Body<NewPerson>,
 ) -> Answer<(StatusCode, Json<AddedPerson>)> {
     let Json(new) = body?;
@@ -169,7 +172,7 @@ async fn add_person(
         (status = 409, body = Problem)))]
 async fn change_person(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(account): Path<Uuid>,
     body: Body<NewRole>,
 ) -> Answer<StatusCode> {
@@ -185,7 +188,7 @@ async fn change_person(
         (status = 409, body = Problem)))]
 async fn remove_person(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(account): Path<Uuid>,
 ) -> Answer<StatusCode> {
     to_the_end(async move { service.change_people(&caller, &[account], Change::Remove).await }).await?;
@@ -200,7 +203,7 @@ async fn remove_person(
         (status = 422, body = Problem)))]
 async fn make_link(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(account): Path<Uuid>,
 ) -> Answer<Json<PasswordLink>> {
     Ok(Json(service.link(&caller, account).await?.into()))
@@ -213,7 +216,7 @@ async fn make_link(
         (status = 409, body = Problem), (status = 422, body = Problem)))]
 async fn change_people(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     body: Body<ChangedPeople>,
 ) -> Answer<StatusCode> {
     let Json(ChangedPeople { people, change }) = body?;
@@ -227,7 +230,7 @@ async fn change_people(
     responses((status = 200, body = ImportResult), (status = 403, body = Problem), (status = 422, body = Problem)))]
 async fn import_people(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     body: Body<ImportedTable>,
 ) -> Answer<Json<ImportResult>> {
     let Json(table) = body?;

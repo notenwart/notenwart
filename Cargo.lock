@@ -3943,6 +3943,7 @@ dependencies = [
 name = "notenwart"
 version = "0.2.2"
 dependencies = [
+ "aktujo-api",
  "aktujo-server",
  "aktujo-service",
  "axum",
@@ -3955,6 +3956,7 @@ dependencies = [
  "kernoid-store",
  "lopdf",
  "notenwart-api",
+ "notenwart-core",
  "notenwart-service",
  "notenwart-store",
  "notenwart-tui",
@@ -3977,6 +3979,8 @@ version = "0.2.2"
 dependencies = [
  "aktujo-server",
  "axum",
+ "jiff",
+ "kernoid-crypt",
  "kernoid-runtime",
  "notenwart-service",
  "serde",

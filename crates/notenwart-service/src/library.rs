@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Setting up an organisation's library: the space its music is in, the roles there, and its instruments.
 
-use aktujo_server::{Account, Caller, Organisation};
+use aktujo_server::Account;
 use aktujo_service::{Audience, Grant, Owners, Right, Role as SpaceRole, SpaceId, SpaceSettings, StreamId, To};
 use kernoid_accounts::role::Permission;
 use notenwart_core::{Language, Role, instruments::built_in};
 use notenwart_store::{instruments, libraries};
 
-use crate::{Error, Refusal, Result, Service, blocking, person_of, uuid, valid_name};
+use crate::{Caller, Error, Place, Refusal, Result, Service, blocking, uuid, valid_name};
 
 /// The library, for someone in it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,11 +35,13 @@ pub struct Status {
     pub largest_upload: usize,
     /// Whether an AI elsewhere looks at first pages.
     pub ai: bool,
+    /// Whether it runs on one device for one person: without other people, and what there is for them.
+    pub local: bool,
 }
 
 impl Service {
     pub async fn status(&self, caller: &Caller) -> Result<Status> {
-        let rights = self.identity.rights(uuid(caller.organisation.name())?, uuid(&caller.account.id)?).await?;
+        let may_set_up = self.may_set_up(caller).await?;
         let (set_up, library) = match self.here(caller).await {
             Ok(here) => {
                 let space = here.space.clone();
@@ -67,17 +69,25 @@ impl Service {
             account: caller.account.clone(),
             set_up,
             library,
-            may_set_up: !set_up && rights.holds(Permission::TenantManage),
+            may_set_up: !set_up && may_set_up,
             largest_upload: self.largest_upload,
             ai: self.ai.is_some(),
+            local: matches!(caller.place, Place::Device(_)),
         })
+    }
+
+    /// On a server, whoever manages the organisation; on a device, its person.
+    async fn may_set_up(&self, caller: &Caller) -> Result<bool> {
+        let Ok(server) = self.server() else { return Ok(true) };
+        let rights = server.identity.rights(uuid(caller.place.name())?, uuid(&caller.account.id)?).await?;
+        Ok(rights.holds(Permission::TenantManage))
     }
 
     /// Sets up the library of the organisation; whoever asks – an administrator of it – becomes its first admin.
     pub async fn set_up(&self, caller: &Caller, title: &str, language: Language) -> Result<()> {
         let title = valid_name(title)?;
-        let id = uuid(caller.organisation.name())?;
-        if !self.identity.rights(id, uuid(&caller.account.id)?).await?.holds(Permission::TenantManage) {
+        let id = uuid(caller.place.name())?;
+        if !self.may_set_up(caller).await? {
             return Err(Refusal::NeedsAdministrator.into());
         }
         let _changing = self.changing.lock().await;
@@ -89,10 +99,11 @@ impl Service {
         let (space, staff) = made.await?;
         // Notices to people who chose no language are in the organisation's.
         // kernoid 0.13 accepts only its own languages (en, de); skip setting it for others until kernoid adds them.
-        if self.identity.tenant_language(id).await?.is_none()
+        if let Ok(server) = self.server()
+            && server.identity.tenant_language(id).await?.is_none()
             && matches!(language, Language::English | Language::German)
         {
-            self.identity.set_tenant_language(id, Some(language.code()), &caller.account.id).await?;
+            server.identity.set_tenant_language(id, Some(language.code()), &caller.account.id).await?;
         }
         let mut tx = self.db.begin().await?;
         libraries::insert(&mut tx, id, &space.to_string(), &staff.to_string(), language.code()).await?;
@@ -103,14 +114,17 @@ impl Service {
 }
 
 /// Founds the space with its roles and the group of its staff, to which alone new documents are shown.
-fn found(
-    organisation: &Organisation,
-    account: &Account,
-    title: &str,
-    language: Language,
-) -> Result<(SpaceId, StreamId)> {
-    let space = organisation.found_for(account, title)?;
-    let first = person_of(organisation, &space, &account.id)?.ok_or(Error::Broken)?;
+fn found(organisation: &Place, account: &Account, title: &str, language: Language) -> Result<(SpaceId, StreamId)> {
+    let space = match organisation {
+        Place::Server(organisation) => organisation.found_for(account, title)?,
+        Place::Device(_) => {
+            let mut workspace = organisation.lock();
+            let space = workspace.found_space(title)?;
+            workspace.name_me(&space, &account.name)?;
+            space
+        }
+    };
+    let first = organisation.person_of(&space, &account.id)?.ok_or(Error::Broken)?;
     // As the server itself: it keeps the group in step with the roles later, so it has to be able to open it.
     let mut workspace = organisation.lock();
     for role in roles(language) {
@@ -130,7 +144,9 @@ fn found(
     };
     workspace.set_settings(&space, settings)?;
     drop(workspace);
-    organisation.syncer().wake();
+    if let Place::Server(organisation) = organisation {
+        organisation.syncer().wake();
+    }
     Ok((space, staff))
 }
 

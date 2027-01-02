@@ -8,10 +8,10 @@ use kernoid_accounts::{Identity, IdentityError};
 use kernoid_platform::privacy::kernoid_privacy::holder::{
     ArchiveWriter, BoxFuture, DataKind, Erased, HeldBack, Holder, HolderError, Location, Scope, Subject,
 };
-use notenwart_store::{PgPool, libraries, privacy};
+use notenwart_store::{Db, PgPool, libraries, privacy};
 use uuid::Uuid;
 
-use crate::{Error, Result, parsed, people::is_last_admin, person_of};
+use crate::{Error, Place, Result, parsed, people::is_last_admin};
 
 const KIND: &str = "notenwart.player";
 
@@ -45,11 +45,13 @@ impl Music {
         if loans > 0 {
             return Ok(Some(format!("printed parts are lent to them ({loans}): take them back first")));
         }
-        let Some(library) = libraries::find(&self.db, organisation).await? else { return Ok(None) };
+        let Some(library) = libraries::find(&Db::from(self.db.clone()), organisation).await? else { return Ok(None) };
         let organisation = self.organisations.get(&subject.owner).await?;
         let space = parsed(&library.space)?;
         let alone = tokio::task::spawn_blocking(move || -> Result<bool> {
-            let Some(person) = person_of(&organisation, &space, &account.to_string())? else { return Ok(false) };
+            let Some(person) = Place::Server(organisation.clone()).person_of(&space, &account.to_string())? else {
+                return Ok(false);
+            };
             is_last_admin(&organisation, &space, &person)
         });
         let alone = alone.await??;
@@ -69,7 +71,7 @@ impl Music {
         privacy::erase(&self.db, account).await?;
         if !self.lives(organisation).await? {
             // With an organisation goes its library.
-            libraries::remove(&self.db, organisation).await?;
+            libraries::remove(&Db::from(self.db.clone()), organisation).await?;
         }
         Ok(())
     }

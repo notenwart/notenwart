@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use aktujo_server::{Account, Caller, Organisation};
+use aktujo_server::{Account, Organisation};
 use aktujo_service::{Leaving, PersonId, SpaceId, StreamId};
 use kernoid_accounts::{
     Address, IdentityError,
@@ -20,7 +20,7 @@ use notenwart_store::{
 };
 use uuid::Uuid;
 
-use crate::{Error, Here, Refusal, Result, Service, blocking, person_of, role, role_of, uuid, valid_name};
+use crate::{Caller, Error, Here, Place, Refusal, Result, Service, blocking, role, uuid, valid_name};
 
 /// Someone in the library.
 #[derive(Debug, Clone)]
@@ -84,6 +84,7 @@ pub(crate) struct Making {
 impl Service {
     /// Everyone in the library by name, for those who look after it.
     pub async fn people(&self, caller: &Caller) -> Result<Vec<Person>> {
+        self.server()?;
         let here = self.as_staff(caller).await?;
         let accounts = self.accounts(here.id).await?;
         let roles = self.roles(&here).await?;
@@ -130,6 +131,7 @@ impl Service {
 
     /// Changes people of the library, all of them or none.
     pub async fn change_people(&self, caller: &Caller, people: &[Uuid], change: Change) -> Result<()> {
+        self.server()?;
         let here = match change {
             Change::Role(_) | Change::Remove => self.as_admin(caller).await?,
             Change::Join { .. } | Change::Leave { .. } => self.as_staff(caller).await?,
@@ -169,7 +171,7 @@ impl Service {
                 self.seen(&here, ensemble).await?;
                 let mut tx = self.db.begin().await?;
                 for account in people {
-                    ensembles::remove_member(&mut *tx, ensemble, account).await?;
+                    ensembles::remove_member(&mut tx, ensemble, account).await?;
                 }
                 tx.commit().await?;
             }
@@ -196,8 +198,8 @@ impl Service {
             let (own, others): (Vec<_>, Vec<_>) =
                 given.into_iter().map(|account| account.to_string()).partition(|account| *account == asker.id);
             for account in others.iter().chain(&own) {
-                let person = person_of(organisation, &space, account)?.ok_or(Refusal::UnknownPerson)?;
-                organisation.act_as(asker)?.give_role(&space, &person, new.id())?;
+                let person = organisation.person_of(&space, account)?.ok_or(Refusal::UnknownPerson)?;
+                organisation.server()?.act_as(asker)?.give_role(&space, &person, new.id())?;
             }
             keep_staff(organisation, &space, &staff)
         })
@@ -215,15 +217,15 @@ impl Service {
         // First, so that asking again after a failure finds them still there.
         let mut tx = self.db.begin().await?;
         for account in &people {
-            ensembles::leave_all(&mut *tx, here.id, *account).await?;
-            markings::forget(&mut *tx, here.id, *account).await?;
+            ensembles::leave_all(&mut tx, here.id, *account).await?;
+            markings::forget(&mut tx, here.id, *account).await?;
         }
         tx.commit().await?;
         let (space, staff) = (here.space.clone(), here.staff.clone());
         blocking(&here.caller, move |organisation, asker| {
             for account in people {
-                if let Some(person) = person_of(organisation, &space, &account.to_string())? {
-                    organisation.remove(asker, &space, &person, Leaving::ToSpace)?;
+                if let Some(person) = organisation.person_of(&space, &account.to_string())? {
+                    organisation.server()?.remove(asker, &space, &person, Leaving::ToSpace)?;
                 }
             }
             keep_staff(organisation, &space, &staff)
@@ -235,15 +237,15 @@ impl Service {
     pub async fn link(&self, caller: &Caller, account: Uuid) -> Result<Link> {
         let here = self.as_admin(caller).await?;
         let space = here.space.clone();
-        let role = blocking(caller, move |organisation, _| role_of(organisation, &space, &account.to_string()));
+        let role = blocking(caller, move |organisation, _| organisation.role_of(&space, &account.to_string()));
         role.await?.ok_or(Refusal::UnknownPerson)?;
         self.make_link(&here, account).await
     }
 
     /// Whether someone has made the account theirs, with anything they sign in with.
     async fn is_in_use(&self, here: &Here, account: Uuid) -> Result<bool> {
-        let instance = self.identity.tenant_instance(here.id).await?;
-        let events = self.identity.events();
+        let instance = self.server()?.identity.tenant_instance(here.id).await?;
+        let events = self.server()?.identity.events();
         let state = events.load::<State>(instance, &account.to_string()).await.map_err(IdentityError::Store)?.state;
         Ok(state.has_password || !state.passkeys.is_empty() || !state.links.is_empty())
     }
@@ -251,23 +253,29 @@ impl Service {
     /// A link to an account nobody has used yet is an admin's to make: they made the account, and a link ends after a
     /// day. For any other it takes kernoid's right to manage accounts, and in any case no fewer rights than it has.
     pub(crate) async fn make_link(&self, here: &Here, account: Uuid) -> Result<Link> {
-        let asker = self.identity.rights(here.id, uuid(&here.caller.account.id)?).await?;
+        let asker = self.server()?.identity.rights(here.id, uuid(&here.caller.account.id)?).await?;
         if !asker.holds(Permission::AccountsManage) && self.is_in_use(here, account).await? {
             return Err(Refusal::NeedsAccounts.into());
         }
         // Whoever has the link has the account: it must not be more than one's own.
-        if asker.missing(&self.identity.rights(here.id, account).await?).is_some() {
+        if asker.missing(&self.server()?.identity.rights(here.id, account).await?).is_some() {
             return Err(Refusal::HasMoreRights.into());
         }
-        let link = self.identity.make_password_link(account, &here.caller.account.id).await?;
-        Ok(Link { url: link.url(&format!("{}/login", self.public_url)), expires_at: link.expires_at.to_string() })
+        let link = self.server()?.identity.make_password_link(account, &here.caller.account.id).await?;
+        Ok(Link {
+            url: link.url(&format!("{}/login", self.server()?.public_url)),
+            expires_at: link.expires_at.to_string(),
+        })
     }
 
     /// The roles of the accounts in the library.
     pub(crate) async fn roles(&self, here: &Here) -> Result<HashMap<Uuid, Role>> {
+        if here.is_on_device() {
+            return Ok([(uuid(&here.caller.account.id)?, here.role)].into());
+        }
         let space = here.space.clone();
         blocking(&here.caller, move |organisation, _| {
-            let members = organisation.members(&space)?.into_iter();
+            let members = organisation.server()?.members(&space)?.into_iter();
             // Without an account is who came in by an invitation of aktujo's: nobody here.
             let members = members.filter_map(|(account, member)| Some((account?, role(&member.role))));
             members.map(|(account, role)| Ok((uuid(&account)?, role))).collect()
@@ -277,7 +285,7 @@ impl Service {
 
     /// The accounts people sign in to.
     pub(crate) async fn accounts(&self, tenant: Uuid) -> Result<Vec<AccountInfo>> {
-        let accounts = self.identity.accounts(tenant).await?;
+        let accounts = self.server()?.identity.accounts(tenant).await?;
         Ok(accounts.into_iter().filter(is_personal).collect())
     }
 
@@ -288,9 +296,11 @@ impl Service {
         roles: &HashMap<Uuid, Role>,
         address: &Address,
     ) -> Result<Option<Standing>> {
-        let instance = self.identity.tenant_instance(here.id).await?;
-        let Some(id) = self.identity.contact_holder(instance, address.as_str()).await? else { return Ok(None) };
-        let account = self.identity.account(id).await?;
+        let instance = self.server()?.identity.tenant_instance(here.id).await?;
+        let Some(id) = self.server()?.identity.contact_holder(instance, address.as_str()).await? else {
+            return Ok(None);
+        };
+        let account = self.server()?.identity.account(id).await?;
         if account.tenant != here.id || !is_personal(&account) {
             return Ok(Some(Standing::Elsewhere));
         }
@@ -300,9 +310,9 @@ impl Service {
     /// What it takes to make accounts. An admin of the library may, whatever they may do with accounts that are there:
     /// a new one has no rights, and nobody else's is touched.
     pub(crate) async fn making(&self, here: &Here) -> Result<Making> {
-        let domains = self.identity.tenant_domains(here.id).await?;
+        let domains = self.server()?.identity.tenant_domains(here.id).await?;
         let domains = domains.into_iter().filter(|domain| domain.verified).map(|domain| domain.domain).collect();
-        let instance = self.identity.tenant_instance(here.id).await?;
+        let instance = self.server()?.identity.tenant_instance(here.id).await?;
         Ok(Making { instance, tenant: here.id, domains, creator: here.caller.account.id.clone() })
     }
 
@@ -314,12 +324,12 @@ impl Service {
             // Not of the organisation: a contact address the admin vouches for, with which they sign in as well.
             new.email = Some((address, true));
         }
-        let made = self.identity.create_account(making.tenant, &new, &making.creator).await;
+        let made = self.server()?.identity.create_account(making.tenant, &new, &making.creator).await;
         match made {
             Ok(account) => Ok(account),
             Err(error) => {
                 // Somebody took it since it was looked for.
-                let taken = self.identity.contact_holder(making.instance, address.as_str()).await?.is_some();
+                let taken = self.server()?.identity.contact_holder(making.instance, address.as_str()).await?.is_some();
                 Err(if taken { Refusal::AddressInUse.into() } else { error.into() })
             }
         }
@@ -332,7 +342,7 @@ impl Service {
         }
         let mut accounts = Vec::with_capacity(newcomers.len());
         for (id, role) in newcomers {
-            let info = self.identity.account(id).await?;
+            let info = self.server()?.identity.account(id).await?;
             let account = Account { id: id.to_string(), name: info.display_name, address: info.address };
             accounts.push((account, role.id().to_owned()));
         }
@@ -340,10 +350,10 @@ impl Service {
         blocking(&here.caller, move |organisation, asker| {
             // All or none: one who is there already would keep the others out.
             let there: BTreeSet<String> =
-                organisation.members(&space)?.into_iter().filter_map(|(account, _)| account).collect();
+                organisation.server()?.members(&space)?.into_iter().filter_map(|(account, _)| account).collect();
             accounts.retain(|(account, _)| !there.contains(&account.id));
             if !accounts.is_empty() {
-                organisation.add_all(asker, &space, &accounts)?;
+                organisation.server()?.add_all(asker, &space, &accounts)?;
             }
             keep_staff(organisation, &space, &staff)
         })
@@ -363,7 +373,7 @@ pub(crate) fn is_last_admin(organisation: &Organisation, space: &SpaceId, person
 }
 
 /// Brings the group of the staff in step with the roles – all of it, so that what failed before is made good.
-fn keep_staff(organisation: &Organisation, space: &SpaceId, staff: &StreamId) -> Result<()> {
+fn keep_staff(organisation: &Place, space: &SpaceId, staff: &StreamId) -> Result<()> {
     let mut workspace = organisation.lock();
     let mut wanted = BTreeSet::new();
     let mut server = None;
@@ -384,6 +394,6 @@ fn keep_staff(organisation: &Organisation, space: &SpaceId, staff: &StreamId) ->
         workspace.remove_from_group(space, staff, person)?;
     }
     drop(workspace);
-    organisation.syncer().wake();
+    organisation.server()?.syncer().wake();
     Ok(())
 }

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! For admins: what this server can do, how much the library holds, and the steps of setting it up.
 
-use aktujo_server::Caller;
 use notenwart_store::libraries::{self, Holds};
 
-use crate::{Refusal, Result, Service, uuid};
+use crate::{Caller, Refusal, Result, Service, uuid};
 
 /// A step of setting a library up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +65,7 @@ pub struct System {
 
 impl Service {
     pub async fn system(&self, caller: &Caller) -> Result<System> {
+        let server = self.server()?;
         let here = self.as_admin(caller).await?;
         let people = self.people(caller).await?.len();
         let holds = libraries::holds(&self.db, here.id).await?;
@@ -74,14 +74,14 @@ impl Service {
             Step::Ensembles => holds.ensembles > 0,
             Step::People => people > 1,
             Step::Music => holds.parts > 0,
-            Step::Mail => self.mail,
+            Step::Mail => server.mail,
             Step::Instruments | Step::Notice | Step::Backups => {
                 step.ticked().is_some_and(|name| holds.steps_done.iter().any(|done| done == name))
             }
         };
         Ok(System {
-            public_url: self.public_url.to_string(),
-            mail: self.mail,
+            public_url: server.public_url.to_string(),
+            mail: server.mail,
             ocr: self.reader.ocr(),
             ai: self.ai.is_some(),
             largest_upload: self.largest_upload,
@@ -101,6 +101,6 @@ impl Service {
     /// Tells whoever asks that notices arrive, on every way they chose for their account.
     pub async fn try_notice(&self, caller: &Caller) -> Result<()> {
         self.as_admin(caller).await?;
-        self.notices.test(&self.db, uuid(&caller.account.id)?).await
+        self.server()?.notices.test(&self.server()?.db, uuid(&caller.account.id)?).await
     }
 }

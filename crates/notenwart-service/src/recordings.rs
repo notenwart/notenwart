@@ -4,7 +4,6 @@
 
 use std::ops::Range;
 
-use aktujo_server::Caller;
 use aktujo_service::{Sha256Hash, fetching};
 use notenwart_core::recordings::{Details, Wanted, audio};
 use notenwart_store::{
@@ -14,7 +13,7 @@ use notenwart_store::{
 };
 use uuid::Uuid;
 
-use crate::{Here, Refusal, Result, Service, blocking, documents, parsed, uuid, works::not_ready};
+use crate::{Caller, Here, Refusal, Result, Service, blocking, documents, parsed, uuid, works::not_ready};
 
 /// A recording to be sent, or some of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,8 +109,8 @@ impl Service {
         let (here, recording) = self.looked_after(caller, id).await?;
         let _filing = self.filing.0.lock().await;
         let mut tx = self.db.begin().await?;
-        recordings::remove(&mut *tx, id).await?;
-        let documents = sharing::bin(&mut *tx, here.id, &[recording.document]).await?;
+        recordings::remove(&mut tx, id).await?;
+        let documents = sharing::bin(&mut tx, here.id, &[recording.document]).await?;
         tx.commit().await?;
         self.drop_documents(&here, documents).await;
         Ok(())

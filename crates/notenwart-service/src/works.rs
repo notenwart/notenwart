@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Works: finding and describing them, their PDFs, and the parts cut from these.
 
-use aktujo_server::{Caller, ServerError};
+use aktujo_server::ServerError;
 use aktujo_service::{AppError, Sha256Hash};
 use notenwart_core::{
     pdf,
@@ -13,7 +13,7 @@ use notenwart_store::{
 };
 use uuid::Uuid;
 
-use crate::{Error, File, Here, Picture, Refusal, Result, Service, Size, documents, parsed, uuid};
+use crate::{Caller, Error, File, Here, Picture, Refusal, Result, Service, Size, documents, parsed, uuid};
 
 /// Which works are asked for.
 #[derive(Debug, Clone, Default)]
@@ -48,14 +48,9 @@ impl Service {
     pub async fn works(&self, caller: &Caller, filter: Filter) -> Result<Vec<Listed>> {
         let here = self.as_reader(caller).await?;
         let text = filter.text.as_deref().map(str::trim).filter(|text| !text.is_empty());
-        let pattern = text.map(|text| {
-            // What LIKE takes for more than itself is meant as it is.
-            let literal = text.replace('\\', r"\\").replace('%', r"\%").replace('_', r"\_");
-            format!("%{literal}%")
-        });
         let tag = filter.tag.as_deref().filter(|tag| !tag.is_empty());
         let leader = if here.role.is_staff() { None } else { Some(uuid(&caller.account.id)?) };
-        Ok(works::list(&self.db, here.id, pattern.as_deref(), tag, filter.limit.map(i64::from), leader).await?)
+        Ok(works::list(&self.db, here.id, text, tag, filter.limit.map(i64::from), leader).await?)
     }
 
     /// What was written before, for the staff: it is who writes about works.
@@ -96,7 +91,7 @@ impl Service {
     pub async fn add_work(&self, caller: &Caller, details: Details) -> Result<Work> {
         let here = self.as_staff(caller).await?;
         let details = details.clean()?;
-        let id = works::insert(&mut *self.db.acquire().await?, here.id, &details).await?;
+        let id = works::insert(&self.db, here.id, &details).await?;
         works::find(&self.db, here.id, id).await?.ok_or(Refusal::UnknownWork.into())
     }
 
@@ -114,15 +109,15 @@ impl Service {
         let here = self.as_staff(caller).await?;
         let _filing = self.filing.0.lock().await;
         let mut tx = self.db.begin().await?;
-        let documents = works::documents(&mut *tx, id).await?;
+        let documents = works::documents(&mut tx, id).await?;
         // Or nobody would know any more who has the paper.
-        if loans::is_lent(&mut *tx, id).await? {
+        if loans::is_lent(&mut tx, id).await? {
             return Err(Refusal::Lent.into());
         }
-        if !works::remove(&mut *tx, here.id, id).await? {
+        if !works::remove(&mut tx, here.id, id).await? {
             return Err(Refusal::UnknownWork.into());
         }
-        let documents = sharing::bin(&mut *tx, here.id, &documents).await?;
+        let documents = sharing::bin(&mut tx, here.id, &documents).await?;
         tx.commit().await?;
         self.drop_documents(&here, documents).await;
         Ok(())
@@ -174,9 +169,9 @@ impl Service {
         let _filing = self.filing.0.lock().await;
         works::source(&self.db, here.id, id).await?.ok_or(Refusal::UnknownSource)?;
         let mut tx = self.db.begin().await?;
-        let documents = works::source_documents(&mut *tx, id).await?;
-        works::remove_source(&mut *tx, id).await?;
-        let documents = sharing::bin(&mut *tx, here.id, &documents).await?;
+        let documents = works::source_documents(&mut tx, id).await?;
+        works::remove_source(&mut tx, id).await?;
+        let documents = sharing::bin(&mut tx, here.id, &documents).await?;
         tx.commit().await?;
         self.drop_documents(&here, documents).await;
         Ok(())
@@ -203,7 +198,7 @@ impl Service {
         let (space, document, hash) = (here.space.clone(), parsed(&source.document)?, hash(&source)?);
         let (caller, pictures, pages) = (here.caller.clone(), self.pictures.clone(), source.pages);
         self.heavy(move || {
-            let read = || documents::read(&caller.organisation, &caller.account, &space, &document, Some(hash));
+            let read = || documents::read(&caller.place, &caller.account, &space, &document, Some(hash));
             pictures.page(hash, read, (page, pages), size)
         })
         .await
@@ -221,8 +216,8 @@ impl Service {
         let by = uuid(&caller.account.id)?;
         let insert = async {
             let mut tx = self.db.begin().await?;
-            works::insert_part(&mut *tx, id, work, &document, &cut).await?;
-            news::part_added(&mut *tx, id, by).await?;
+            works::insert_part(&mut tx, id, work, &document, &cut).await?;
+            news::part_added(&mut tx, id, by).await?;
             tx.commit().await
         };
         if let Err(error) = insert.await {
@@ -258,8 +253,8 @@ impl Service {
         let _filing = self.filing.0.lock().await;
         let part = works::part(&self.db, here.id, id).await?.ok_or(Refusal::UnknownPart)?;
         let mut tx = self.db.begin().await?;
-        works::remove_part(&mut *tx, id).await?;
-        let documents = sharing::bin(&mut *tx, here.id, &[part.document]).await?;
+        works::remove_part(&mut tx, id).await?;
+        let documents = sharing::bin(&mut tx, here.id, &[part.document]).await?;
         tx.commit().await?;
         self.drop_documents(&here, documents).await;
         Ok(())

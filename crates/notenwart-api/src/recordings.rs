@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Recordings of works.
 
-use aktujo_server::Caller;
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, Query, Request, State},
@@ -15,6 +14,7 @@ use uuid::Uuid;
 use crate::{
     Body,
     answers::{Answer, to_the_end},
+    asked::Asked,
     at,
     views::{AboutRecording, Problem, RecordingView},
     works::{Download, Upload, encoded, whole},
@@ -35,7 +35,7 @@ pub(crate) fn transfers(largest_upload: usize) -> Router<Service> {
         (status = 404, body = Problem)))]
 pub(crate) async fn recordings(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(work): Path<Uuid>,
 ) -> Answer<Json<Vec<RecordingView>>> {
     Ok(Json(service.recordings(&caller, work).await?.into_iter().map(Into::into).collect()))
@@ -50,7 +50,7 @@ pub(crate) async fn recordings(
         (status = 409, body = Problem), (status = 413, body = Problem), (status = 422, body = Problem)))]
 pub(crate) async fn add_recording(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(work): Path<Uuid>,
     Query(Upload { name }): Query<Upload>,
     Query(about): Query<AboutRecording>,
@@ -69,7 +69,7 @@ pub(crate) async fn add_recording(
         (status = 422, body = Problem)))]
 pub(crate) async fn change_recording(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(recording): Path<Uuid>,
     body: Body<AboutRecording>,
 ) -> Answer<Json<RecordingView>> {
@@ -83,7 +83,7 @@ pub(crate) async fn change_recording(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn remove_recording(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(recording): Path<Uuid>,
 ) -> Answer<StatusCode> {
     to_the_end(async move { service.remove_recording(&caller, recording).await }).await?;
@@ -98,7 +98,7 @@ pub(crate) async fn remove_recording(
         (status = 404, body = Problem), (status = 409, body = Problem), (status = 416, body = Problem)))]
 pub(crate) async fn recording_file(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(recording): Path<Uuid>,
     Query(download): Query<Download>,
     headers: HeaderMap,

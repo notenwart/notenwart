@@ -2,8 +2,10 @@
 //! Works, the PDFs uploaded for them, and the parts made from these.
 
 use notenwart_core::works::Details;
-use sqlx::{PgConnection, PgExecutor, Result};
+use sqlx::Result;
 use uuid::Uuid;
+
+use crate::db::{At, ask};
 
 #[derive(Debug, Clone)]
 pub struct Work {
@@ -15,7 +17,7 @@ pub struct Work {
 }
 
 /// A work as a list shows it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Listed {
     pub id: Uuid,
     pub title: String,
@@ -26,6 +28,7 @@ pub struct Listed {
     pub instrumentation: Option<String>,
     pub difficulty: Option<i16>,
     pub duration_seconds: Option<i32>,
+    #[sqlx(json)]
     pub tags: Vec<String>,
     pub society_number: Option<String>,
     pub archive_location: Option<String>,
@@ -34,8 +37,24 @@ pub struct Listed {
     pub parts: i64,
 }
 
+impl Listed {
+    /// Whether it has a text, in lower case, in anything a list shows as text.
+    fn has(&self, text: &str) -> bool {
+        let fields = [
+            &self.composer,
+            &self.arranger,
+            &self.publisher,
+            &self.lyricist,
+            &self.instrumentation,
+            &self.society_number,
+        ];
+        let all = [Some(self.title.clone()), Some(self.tags.join(" "))];
+        all.iter().chain(fields).flatten().any(|field| field.to_lowercase().contains(text))
+    }
+}
+
 /// A PDF as it was uploaded.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Source {
     pub id: Uuid,
     pub work: Uuid,
@@ -47,7 +66,7 @@ pub struct Source {
 }
 
 /// Pages of a source, as a document of their own.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Part {
     pub id: Uuid,
     pub work: Uuid,
@@ -56,6 +75,7 @@ pub struct Part {
     pub label: String,
     pub instrument: Option<Uuid>,
     pub number: Option<i16>,
+    #[sqlx(json)]
     pub pages: Vec<i32>,
     /// When its PDF was last made.
     pub updated_at: String,
@@ -72,25 +92,31 @@ pub struct Cut {
 }
 
 /// A value written about works before.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Used {
     /// `composer`, `arranger`, `publisher`, `instrumentation` or `tag`.
     pub field: String,
     pub value: String,
 }
 
-/// Works by title – with `leader`, only those of the ensembles this account leads. `pattern` is one for LIKE, over
-/// everything a list shows as text.
+/// Works by title – with `leader`, only those of the ensembles this account leads; with `text`, those that have
+/// it in anything a list shows as text.
 pub async fn list(
-    db: impl PgExecutor<'_>,
+    db: impl Into<At<'_>>,
     organisation: Uuid,
-    pattern: Option<&str>,
+    text: Option<&str>,
     tag: Option<&str>,
     limit: Option<i64>,
     leader: Option<Uuid>,
 ) -> Result<Vec<Listed>> {
-    sqlx::query_as!(
-        Listed,
+    let at = db.into();
+    let on_device = at.is_on_device();
+    // What LIKE takes for more than itself is meant as it is.
+    let literal = |text: &str| text.replace('\\', r"\\").replace('%', r"\%").replace('_', r"\_");
+    let pattern = text.map(|text| format!("%{}%", literal(text)));
+    let mut listed = ask!(
+        rows Listed,
+        at,
         r#"SELECT w.id, w.title, w.composer, w.arranger, w.lyricist, w.publisher, w.instrumentation, w.difficulty,
                   w.duration_seconds, w.tags, w.society_number, w.archive_location,
                   to_char(w.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "updated_at!",
@@ -105,19 +131,58 @@ pub async fn list(
              AND ($5::uuid IS NULL OR EXISTS (
                  SELECT FROM notenwart.ensemble_works e JOIN notenwart.ensemble_members m USING (ensemble)
                  WHERE e.work = w.id AND m.account = $5 AND m.leads))
-           ORDER BY lower(w.title), w.created_at LIMIT $4"#,
+           ORDER BY lower(w.title), w.created_at LIMIT $4"#
+        / r#"SELECT w.id, w.title, w.composer, w.arranger, w.lyricist, w.publisher, w.instrumentation, w.difficulty,
+                  w.duration_seconds, w.tags, w.society_number, w.archive_location, w.updated_at,
+                  (SELECT count(*) FROM sources s WHERE s.work = w.id) AS sources,
+                  (SELECT count(*) FROM parts p WHERE p.work = w.id) AS parts
+           FROM works w
+           WHERE w.organisation = $1
+             AND ($3 IS NULL OR EXISTS (SELECT FROM json_each(w.tags) t WHERE t.value = $3))
+             AND ($5 IS NULL OR EXISTS (
+                 SELECT FROM ensemble_works e JOIN ensemble_members m USING (ensemble)
+                 WHERE e.work = w.id AND m.account = $5 AND m.leads))
+           -- SQLite's LIKE knows upper and lower case of ASCII alone: with a text to find, the rest is done below.
+           ORDER BY lower(w.title), w.created_at LIMIT CASE WHEN $2 IS NULL THEN coalesce($4, -1) ELSE -1 END"#,
         organisation,
-        pattern,
+        pattern.as_deref(),
         tag,
         limit,
         leader
-    )
-    .fetch_all(db)
-    .await
+    )?;
+    if let Some(text) = text.filter(|_| on_device) {
+        let text = text.to_lowercase();
+        listed.retain(|work| work.has(&text));
+        listed.truncate(limit.and_then(|limit| usize::try_from(limit).ok()).unwrap_or(usize::MAX));
+    }
+    Ok(listed)
 }
 
-pub async fn find(db: impl PgExecutor<'_>, organisation: Uuid, id: Uuid) -> Result<Option<Work>> {
-    let found = sqlx::query!(
+/// A work as the table has it.
+#[derive(sqlx::FromRow)]
+struct Row {
+    title: String,
+    composer: Option<String>,
+    arranger: Option<String>,
+    lyricist: Option<String>,
+    publisher: Option<String>,
+    instrumentation: Option<String>,
+    difficulty: Option<i16>,
+    duration_seconds: Option<i32>,
+    source: Option<String>,
+    notes: Option<String>,
+    #[sqlx(json)]
+    tags: Vec<String>,
+    society_number: Option<String>,
+    archive_location: Option<String>,
+    created_at: String,
+    updated_at: String,
+}
+
+pub async fn find(db: impl Into<At<'_>>, organisation: Uuid, id: Uuid) -> Result<Option<Work>> {
+    let found = ask!(
+        row Row,
+        db,
         r#"SELECT title, composer, arranger, lyricist, publisher, instrumentation, difficulty, duration_seconds, source,
                   notes, tags, society_number, archive_location,
                   to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "created_at!",
@@ -125,9 +190,7 @@ pub async fn find(db: impl PgExecutor<'_>, organisation: Uuid, id: Uuid) -> Resu
            FROM notenwart.works WHERE organisation = $1 AND id = $2"#,
         organisation,
         id
-    )
-    .fetch_optional(db)
-    .await?;
+    )?;
     Ok(found.map(|row| Work {
         id,
         details: Details {
@@ -150,8 +213,10 @@ pub async fn find(db: impl PgExecutor<'_>, organisation: Uuid, id: Uuid) -> Resu
     }))
 }
 
-pub async fn insert(db: &mut PgConnection, organisation: Uuid, details: &Details) -> Result<Uuid> {
-    sqlx::query_scalar!(
+pub async fn insert(db: impl Into<At<'_>>, organisation: Uuid, details: &Details) -> Result<Uuid> {
+    ask!(
+        only _,
+        db,
         "INSERT INTO notenwart.works (organisation, title, composer, arranger, lyricist, publisher, instrumentation,
                                       difficulty, duration_seconds, source, notes, tags, society_number, archive_location)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id",
@@ -168,15 +233,15 @@ pub async fn insert(db: &mut PgConnection, organisation: Uuid, details: &Details
         details.notes,
         &details.tags,
         details.society_number,
-        details.archive_location,
+        details.archive_location
     )
-    .fetch_one(db)
-    .await
 }
 
 /// Whether there is such a work.
-pub async fn update(db: impl PgExecutor<'_>, organisation: Uuid, id: Uuid, details: &Details) -> Result<bool> {
-    let updated = sqlx::query!(
+pub async fn update(db: impl Into<At<'_>>, organisation: Uuid, id: Uuid, details: &Details) -> Result<bool> {
+    let done = ask!(
+        done,
+        db,
         "UPDATE notenwart.works SET title = $3, composer = $4, arranger = $5, lyricist = $6, publisher = $7,
                 instrumentation = $8, difficulty = $9, duration_seconds = $10, source = $11, notes = $12, tags = $13,
                 society_number = $14, archive_location = $15, updated_at = now()
@@ -195,35 +260,34 @@ pub async fn update(db: impl PgExecutor<'_>, organisation: Uuid, id: Uuid, detai
         details.notes,
         &details.tags,
         details.society_number,
-        details.archive_location,
-    )
-    .execute(db)
-    .await?;
-    Ok(updated.rows_affected() > 0)
+        details.archive_location
+    )?;
+    Ok(done > 0)
 }
 
 /// Removes a work with everything that hangs on it, but for the documents. Whether there was one.
-pub async fn remove(db: impl PgExecutor<'_>, organisation: Uuid, id: Uuid) -> Result<bool> {
-    let removed = sqlx::query!("DELETE FROM notenwart.works WHERE organisation = $1 AND id = $2", organisation, id);
-    Ok(removed.execute(db).await?.rows_affected() > 0)
+pub async fn remove(db: impl Into<At<'_>>, organisation: Uuid, id: Uuid) -> Result<bool> {
+    let done = ask!(done, db, "DELETE FROM notenwart.works WHERE organisation = $1 AND id = $2", organisation, id)?;
+    Ok(done > 0)
 }
 
 /// The documents of a work: its sources, parts and recordings.
-pub async fn documents(db: impl PgExecutor<'_>, work: Uuid) -> Result<Vec<String>> {
-    sqlx::query_scalar!(
+pub async fn documents(db: impl Into<At<'_>>, work: Uuid) -> Result<Vec<String>> {
+    ask!(
+        values _,
+        db,
         r#"SELECT document AS "document!" FROM notenwart.sources WHERE work = $1
            UNION SELECT document FROM notenwart.parts WHERE work = $1
            UNION SELECT document FROM notenwart.recordings WHERE work = $1"#,
         work
     )
-    .fetch_all(db)
-    .await
 }
 
 /// Values written about works before, for each field the most used first.
-pub async fn used(db: impl PgExecutor<'_>, organisation: Uuid) -> Result<Vec<Used>> {
-    sqlx::query_as!(
-        Used,
+pub async fn used(db: impl Into<At<'_>>, organisation: Uuid) -> Result<Vec<Used>> {
+    ask!(
+        rows Used,
+        db,
         r#"SELECT field AS "field!", value AS "value!" FROM (
                SELECT v.field, v.value FROM notenwart.works w, LATERAL (VALUES ('composer', w.composer),
                    ('arranger', w.arranger), ('publisher', w.publisher), ('instrumentation', w.instrumentation))
@@ -231,29 +295,36 @@ pub async fn used(db: impl PgExecutor<'_>, organisation: Uuid) -> Result<Vec<Use
                UNION ALL
                SELECT 'tag', tag FROM notenwart.works, unnest(tags) AS tag WHERE organisation = $1
            ) written
-           WHERE value IS NOT NULL GROUP BY field, value ORDER BY field, count(*) DESC, lower(value)"#,
+           WHERE value IS NOT NULL GROUP BY field, value ORDER BY field, count(*) DESC, lower(value)"#
+        / r#"SELECT field, value FROM (
+               SELECT 'composer' AS field, composer AS value, organisation FROM works
+               UNION ALL SELECT 'arranger', arranger, organisation FROM works
+               UNION ALL SELECT 'publisher', publisher, organisation FROM works
+               UNION ALL SELECT 'instrumentation', instrumentation, organisation FROM works
+               UNION ALL SELECT 'tag', t.value, organisation FROM works, json_each(works.tags) t
+           ) written
+           WHERE organisation = $1 AND value IS NOT NULL
+           GROUP BY field, value ORDER BY field, count(*) DESC, lower(value)"#,
         organisation
     )
-    .fetch_all(db)
-    .await
 }
 
 /// The PDFs of a work in the order they came.
-pub async fn sources(db: impl PgExecutor<'_>, work: Uuid) -> Result<Vec<Source>> {
-    sqlx::query_as!(
-        Source,
+pub async fn sources(db: impl Into<At<'_>>, work: Uuid) -> Result<Vec<Source>> {
+    ask!(
+        rows Source,
+        db,
         r#"SELECT id, work, document, file_name, sha256, pages,
                   to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "created_at!"
            FROM notenwart.sources WHERE work = $1 ORDER BY created_at, file_name"#,
         work
     )
-    .fetch_all(db)
-    .await
 }
 
-pub async fn source(db: impl PgExecutor<'_>, organisation: Uuid, id: Uuid) -> Result<Option<Source>> {
-    sqlx::query_as!(
-        Source,
+pub async fn source(db: impl Into<At<'_>>, organisation: Uuid, id: Uuid) -> Result<Option<Source>> {
+    ask!(
+        row Source,
+        db,
         r#"SELECT s.id, s.work, s.document, s.file_name, s.sha256, s.pages,
                   to_char(s.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "created_at!"
            FROM notenwart.sources s JOIN notenwart.works w ON w.id = s.work
@@ -261,26 +332,24 @@ pub async fn source(db: impl PgExecutor<'_>, organisation: Uuid, id: Uuid) -> Re
         organisation,
         id
     )
-    .fetch_optional(db)
-    .await
 }
 
 /// The name under which a work has a file already.
-pub async fn uploaded_as(db: impl PgExecutor<'_>, work: Uuid, sha256: &[u8]) -> Result<Option<String>> {
-    sqlx::query_scalar!("SELECT file_name FROM notenwart.sources WHERE work = $1 AND sha256 = $2", work, sha256)
-        .fetch_optional(db)
-        .await
+pub async fn uploaded_as(db: impl Into<At<'_>>, work: Uuid, sha256: &[u8]) -> Result<Option<String>> {
+    ask!(value _, db, "SELECT file_name FROM notenwart.sources WHERE work = $1 AND sha256 = $2", work, sha256)
 }
 
 pub async fn insert_source(
-    db: impl PgExecutor<'_>,
+    db: impl Into<At<'_>>,
     work: Uuid,
     document: &str,
     file_name: &str,
     sha256: &[u8],
     pages: i32,
 ) -> Result<Uuid> {
-    sqlx::query_scalar!(
+    ask!(
+        only _,
+        db,
         "INSERT INTO notenwart.sources (work, document, file_name, sha256, pages) VALUES ($1, $2, $3, $4, $5)
          RETURNING id",
         work,
@@ -289,31 +358,30 @@ pub async fn insert_source(
         sha256,
         pages
     )
-    .fetch_one(db)
-    .await
 }
 
 /// Removes a source with the parts made from it, but for the documents.
-pub async fn remove_source(db: impl PgExecutor<'_>, id: Uuid) -> Result<()> {
-    sqlx::query!("DELETE FROM notenwart.sources WHERE id = $1", id).execute(db).await?;
+pub async fn remove_source(db: impl Into<At<'_>>, id: Uuid) -> Result<()> {
+    ask!(done, db, "DELETE FROM notenwart.sources WHERE id = $1", id)?;
     Ok(())
 }
 
 /// The documents of a source: its own and those of its parts.
-pub async fn source_documents(db: impl PgExecutor<'_>, id: Uuid) -> Result<Vec<String>> {
-    sqlx::query_scalar!(
+pub async fn source_documents(db: impl Into<At<'_>>, id: Uuid) -> Result<Vec<String>> {
+    ask!(
+        values _,
+        db,
         r#"SELECT document AS "document!" FROM notenwart.sources WHERE id = $1
            UNION SELECT document FROM notenwart.parts WHERE source = $1"#,
         id
     )
-    .fetch_all(db)
-    .await
 }
 
 /// The parts of a work: those without an instrument first, then in the order of the instruments.
-pub async fn parts(db: impl PgExecutor<'_>, work: Uuid) -> Result<Vec<Part>> {
-    sqlx::query_as!(
-        Part,
+pub async fn parts(db: impl Into<At<'_>>, work: Uuid) -> Result<Vec<Part>> {
+    ask!(
+        rows Part,
+        db,
         r#"SELECT p.id, p.work, p.source, p.document, p.label, p.instrument, p.number, p.pages,
                   to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "updated_at!"
            FROM notenwart.parts p LEFT JOIN notenwart.instruments i ON i.id = p.instrument
@@ -323,13 +391,12 @@ pub async fn parts(db: impl PgExecutor<'_>, work: Uuid) -> Result<Vec<Part>> {
                     lower(p.label)"#,
         work
     )
-    .fetch_all(db)
-    .await
 }
 
-pub async fn part(db: impl PgExecutor<'_>, organisation: Uuid, id: Uuid) -> Result<Option<Part>> {
-    sqlx::query_as!(
-        Part,
+pub async fn part(db: impl Into<At<'_>>, organisation: Uuid, id: Uuid) -> Result<Option<Part>> {
+    ask!(
+        row Part,
+        db,
         r#"SELECT p.id, p.work, p.source, p.document, p.label, p.instrument, p.number, p.pages,
                   to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "updated_at!"
            FROM notenwart.parts p JOIN notenwart.works w ON w.id = p.work
@@ -337,12 +404,12 @@ pub async fn part(db: impl PgExecutor<'_>, organisation: Uuid, id: Uuid) -> Resu
         organisation,
         id
     )
-    .fetch_optional(db)
-    .await
 }
 
-pub async fn insert_part(db: impl PgExecutor<'_>, id: Uuid, work: Uuid, document: &str, cut: &Cut) -> Result<()> {
-    sqlx::query!(
+pub async fn insert_part(db: impl Into<At<'_>>, id: Uuid, work: Uuid, document: &str, cut: &Cut) -> Result<()> {
+    ask!(
+        done,
+        db,
         "INSERT INTO notenwart.parts (id, work, source, document, label, instrument, number, pages)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
         id,
@@ -353,15 +420,15 @@ pub async fn insert_part(db: impl PgExecutor<'_>, id: Uuid, work: Uuid, document
         cut.instrument,
         cut.number,
         &cut.pages
-    )
-    .execute(db)
-    .await?;
+    )?;
     Ok(())
 }
 
 /// Changes a part; `made` says whether its PDF was made again. Whether it is still there.
-pub async fn update_part(db: impl PgExecutor<'_>, id: Uuid, cut: &Cut, made: bool) -> Result<bool> {
-    let updated = sqlx::query!(
+pub async fn update_part(db: impl Into<At<'_>>, id: Uuid, cut: &Cut, made: bool) -> Result<bool> {
+    let done = ask!(
+        done,
+        db,
         "UPDATE notenwart.parts SET source = $2, label = $3, instrument = $4, number = $5, pages = $6,
                 updated_at = CASE WHEN $7 THEN now() ELSE updated_at END WHERE id = $1",
         id,
@@ -371,13 +438,11 @@ pub async fn update_part(db: impl PgExecutor<'_>, id: Uuid, cut: &Cut, made: boo
         cut.number,
         &cut.pages,
         made
-    )
-    .execute(db)
-    .await?;
-    Ok(updated.rows_affected() > 0)
+    )?;
+    Ok(done > 0)
 }
 
-pub async fn remove_part(db: impl PgExecutor<'_>, id: Uuid) -> Result<()> {
-    sqlx::query!("DELETE FROM notenwart.parts WHERE id = $1", id).execute(db).await?;
+pub async fn remove_part(db: impl Into<At<'_>>, id: Uuid) -> Result<()> {
+    ask!(done, db, "DELETE FROM notenwart.parts WHERE id = $1", id)?;
     Ok(())
 }

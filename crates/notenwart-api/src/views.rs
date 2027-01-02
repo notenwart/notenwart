@@ -95,6 +95,9 @@ pub(crate) struct StatusView {
     largest_upload: usize,
     /// Whether first pages also go to an AI the operator connected.
     ai: bool,
+    /// Whether this is notenwart on one device, for one person: what takes other people – accounts, people, guest links, notices,
+    /// single parts granted – answers 404 with the code `server_only`.
+    local: bool,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -120,7 +123,7 @@ struct LibraryView {
 
 impl From<service::Status> for StatusView {
     fn from(status: service::Status) -> Self {
-        let service::Status { account, set_up, library, may_set_up, largest_upload, ai } = status;
+        let service::Status { account, set_up, library, may_set_up, largest_upload, ai, local } = status;
         Self {
             account: AccountView { id: account.id, name: account.name, address: account.address },
             set_up,
@@ -134,6 +137,7 @@ impl From<service::Status> for StatusView {
             may_set_up,
             largest_upload,
             ai,
+            local,
         }
     }
 }

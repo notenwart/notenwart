@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! The tables of notenwart in PostgreSQL – the schema `notenwart`, beside those of kernoid and aktujo in the same
-//! database – and every query on them: one function each, in the module of the feature that uses it, checked by sqlx when
-//! it is compiled. A function takes a connection or a transaction, so `notenwart-service` decides what happens together;
+//! The tables of notenwart and every query on them: on a server in PostgreSQL – the schema `notenwart`, beside those of kernoid
+//! and aktujo in the same database –, on one device in SQLite ([`sqlite`]). One function for each query, in the module of the
+//! feature that uses it; those for PostgreSQL are checked by sqlx when they are compiled, and most are used for both ([`Db`]).
+//! A function that takes PostgreSQL is for what there is on a server alone. A function takes the database or a transaction, so `notenwart-service` decides what happens together;
 //! it holds the rules, this crate the SQL.
 
+mod db;
+pub mod device;
 pub mod ensembles;
 pub mod guests;
 pub mod instruments;
@@ -19,6 +22,7 @@ pub mod sharing;
 pub mod sqlite;
 pub mod works;
 
+pub use db::{At, Db, Tx};
 use kernoid_config::Database;
 use sqlx::migrate::{MigrateError, Migrator};
 pub use sqlx::{Error, PgConnection, PgPool};
@@ -39,6 +43,8 @@ pub enum StoreError {
     Migrate(#[from] MigrateError),
     #[error(transparent)]
     Database(#[from] Error),
+    #[error("these tables are of a newer notenwart; they were left as they are")]
+    Newer,
     #[error("SQLite did not start: {0}")]
     Sqlite(String),
     #[error("this build cannot encrypt its tables: SQLCipher is missing")]

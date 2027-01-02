@@ -447,6 +447,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notenwart/api/v1/local/browser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** On one device alone: a link that opens the web app in the browser, signed in. */
+        post: operations["browser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/local/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** On one device alone: opens the web app in this browser for the code of a link. The session is in a cookie. */
+        post: operations["open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/local/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** On one device alone: a session for the app that started the program, for the secret it gave it. As often as it asks. */
+        post: operations["session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/music": {
         parameters: {
             query?: never;
@@ -1107,6 +1158,10 @@ export interface components {
             /** @description Their accounts. */
             people: string[];
         };
+        Code: {
+            /** @description From the fragment of the link. */
+            code: string;
+        };
         /** @description An ensemble with who is in it and what it plays. */
         EnsembleDetail: {
             ensemble: components["schemas"]["EnsembleView"];
@@ -1308,6 +1363,10 @@ export interface components {
             pictures: boolean;
             /** @description The role of whoever asks. */
             role: components["schemas"]["Role"];
+        };
+        LinkView: {
+            /** @description Where the web app opens, once and within a minute: to be put after the address of the program. */
+            path: string;
         };
         /** @description Something lent from the archive. */
         LoanView: {
@@ -1762,6 +1821,22 @@ export interface components {
             outcome: components["schemas"]["RowOutcome"];
             problem?: components["schemas"]["RowProblem"] | null;
         };
+        Secret: {
+            /** @description What the app started the program with. */
+            secret: string;
+        };
+        SessionAccount: {
+            address: string;
+            display_name: string;
+            id: string;
+        };
+        /** @description A session of the app, as kernoid's API tells one. */
+        SessionView: {
+            account: components["schemas"]["SessionAccount"];
+            expires_at: string;
+            /** @description To be sent as `Authorization: Bearer …`. */
+            token: string;
+        };
         /** @description A PDF of a work, as it was uploaded. */
         SourceView: {
             /** Format: date-time */
@@ -1783,6 +1858,11 @@ export interface components {
             /** @description The largest PDF that is taken, in bytes. */
             largest_upload: number;
             library?: components["schemas"]["LibraryView"] | null;
+            /**
+             * @description Whether this is notenwart on one device, for one person: what takes other people – accounts, people, guest links, notices,
+             *     single parts granted – answers 404 with the code `server_only`.
+             */
+            local: boolean;
             /** @description Whether they may set the library up. */
             may_set_up: boolean;
             /** @description Whether the organisation has a library. */
@@ -3607,6 +3687,93 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    browser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkView"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Code"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Secret"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionView"];
+                };
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

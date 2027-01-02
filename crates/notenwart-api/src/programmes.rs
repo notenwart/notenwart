@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Concerts of ensembles. An ensemble's own come with it and with one's music.
 
-use aktujo_server::Caller;
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -14,6 +13,7 @@ use uuid::Uuid;
 use crate::{
     Body,
     answers::Answer,
+    asked::Asked,
     at,
     views::{NewOrder, NewProgramme, Problem, ProgrammeView},
 };
@@ -31,7 +31,7 @@ pub(crate) fn quick() -> Router<Service> {
     responses((status = 200, body = ProgrammeView), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn programme(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(programme): Path<Uuid>,
 ) -> Answer<Json<ProgrammeView>> {
     Ok(Json(service.programme(&caller, programme).await?.into()))
@@ -44,7 +44,7 @@ pub(crate) async fn programme(
         (status = 422, body = Problem)))]
 pub(crate) async fn add_programme(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
     body: Body<NewProgramme>,
 ) -> Answer<(StatusCode, Json<ProgrammeView>)> {
@@ -59,7 +59,7 @@ pub(crate) async fn add_programme(
         (status = 422, body = Problem)))]
 pub(crate) async fn change_programme(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(programme): Path<Uuid>,
     body: Body<NewProgramme>,
 ) -> Answer<Json<ProgrammeView>> {
@@ -73,7 +73,7 @@ pub(crate) async fn change_programme(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn remove_programme(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(programme): Path<Uuid>,
 ) -> Answer<StatusCode> {
     service.remove_programme(&caller, programme).await?;
@@ -88,7 +88,7 @@ pub(crate) async fn remove_programme(
         (status = 422, body = Problem)))]
 pub(crate) async fn set_items(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(programme): Path<Uuid>,
     body: Body<NewOrder>,
 ) -> Answer<Json<ProgrammeView>> {

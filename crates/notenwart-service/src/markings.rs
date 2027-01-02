@@ -4,7 +4,6 @@
 
 use std::collections::BTreeMap;
 
-use aktujo_server::Caller;
 use notenwart_core::{
     markings::{Pages, clean, draw},
     pdf,
@@ -15,7 +14,7 @@ use notenwart_store::{
 };
 use uuid::Uuid;
 
-use crate::{Error, File, Here, Refusal, Result, Service, uuid};
+use crate::{Caller, Error, File, Here, Refusal, Result, Service, uuid};
 
 /// What is written on a part for one circle of people.
 #[derive(Debug, Clone)]
@@ -60,10 +59,10 @@ impl Service {
         let written = match ensemble {
             Some(ensemble) => {
                 let mut tx = self.db.begin().await?;
-                let written = markings::write_shared(&mut *tx, ensemble, part.id, me, &json, since).await?;
+                let written = markings::write_shared(&mut tx, ensemble, part.id, me, &json, since).await?;
                 // Rubbed out altogether is nothing to look at.
                 if written.is_some() && !pages.is_empty() {
-                    news::marked(&mut *tx, ensemble, part.id, me).await?;
+                    news::marked(&mut tx, ensemble, part.id, me).await?;
                 }
                 tx.commit().await?;
                 written

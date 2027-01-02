@@ -2,12 +2,11 @@
 //! How the library and its ensembles look: logos, symbols and colours. A library's logo is for everyone in it, an
 //! ensemble's for whoever may know of the ensemble.
 
-use aktujo_server::Caller;
 use notenwart_core::looks::{is_colour, is_symbol, picture};
 use notenwart_store::{ensembles, libraries, logos, logos::Logo};
 use uuid::Uuid;
 
-use crate::{EnsembleView, Refusal, Result, Service};
+use crate::{Caller, EnsembleView, Refusal, Result, Service};
 
 impl Service {
     /// The logo of an ensemble, or without one the library's.

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! How the library and its ensembles look.
 
-use aktujo_server::Caller;
 use axum::{
     Json, Router,
     body::Bytes,
@@ -10,12 +9,13 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, patch, put},
 };
-use notenwart_service::{Service, core::looks::LOGO};
+use notenwart_service::{Caller, Service, core::looks::LOGO};
 use uuid::Uuid;
 
 use crate::{
     Body,
     answers::Answer,
+    asked::Asked,
     at,
     views::{ChangedLibrary, EnsembleView, NewLook, Problem},
 };
@@ -37,7 +37,7 @@ pub(crate) fn quick() -> Router<Service> {
     responses((status = 204), (status = 403, body = Problem)))]
 pub(crate) async fn change_library(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     body: Body<ChangedLibrary>,
 ) -> Answer<StatusCode> {
     let Json(changed) = body?;
@@ -50,7 +50,7 @@ pub(crate) async fn change_library(
     params(("v" = Option<String>, Query, description = "its version, so that a cache tells one from the next")),
     responses((status = 200, content_type = "image/*", body = Vec<u8>), (status = 403, body = Problem),
         (status = 404, body = Problem)))]
-pub(crate) async fn library_logo(State(service): State<Service>, caller: Caller) -> Answer<Response> {
+pub(crate) async fn library_logo(State(service): State<Service>, Asked(caller): Asked) -> Answer<Response> {
     logo(&service, &caller, None).await
 }
 
@@ -60,7 +60,7 @@ pub(crate) async fn library_logo(State(service): State<Service>, caller: Caller)
     responses((status = 204), (status = 403, body = Problem), (status = 413), (status = 422, body = Problem)))]
 pub(crate) async fn set_library_logo(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     bytes: Bytes,
 ) -> Answer<StatusCode> {
     service.set_logo(&caller, None, Some(&bytes)).await?;
@@ -69,7 +69,7 @@ pub(crate) async fn set_library_logo(
 
 #[utoipa::path(delete, path = "/notenwart/api/v1/library/logo", tag = "library",
     responses((status = 204), (status = 403, body = Problem)))]
-pub(crate) async fn remove_library_logo(State(service): State<Service>, caller: Caller) -> Answer<StatusCode> {
+pub(crate) async fn remove_library_logo(State(service): State<Service>, Asked(caller): Asked) -> Answer<StatusCode> {
     service.set_logo(&caller, None, None).await?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -82,7 +82,7 @@ pub(crate) async fn remove_library_logo(State(service): State<Service>, caller: 
         (status = 404, body = Problem)))]
 pub(crate) async fn ensemble_logo(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
 ) -> Answer<Response> {
     logo(&service, &caller, Some(ensemble)).await
@@ -96,7 +96,7 @@ pub(crate) async fn ensemble_logo(
         (status = 422, body = Problem)))]
 pub(crate) async fn set_ensemble_logo(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
     bytes: Bytes,
 ) -> Answer<StatusCode> {
@@ -109,7 +109,7 @@ pub(crate) async fn set_ensemble_logo(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn remove_ensemble_logo(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
 ) -> Answer<StatusCode> {
     service.set_logo(&caller, Some(ensemble), None).await?;
@@ -124,7 +124,7 @@ pub(crate) async fn remove_ensemble_logo(
         (status = 422, body = Problem)))]
 pub(crate) async fn set_look(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
     body: Body<NewLook>,
 ) -> Answer<Json<EnsembleView>> {

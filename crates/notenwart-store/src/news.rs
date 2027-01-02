@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! What people are not told yet. It is written down with what happened, and told by a job a little later.
+//! What people are not told yet. It is written down with what happened, and told by a job a little later. On one device there is nobody to
+//! tell: nothing is written down there.
 
 use sqlx::{PgConnection, PgExecutor, Result};
 use uuid::Uuid;
 
+use crate::Tx;
+
 /// A new part, for every ensemble that plays its work.
-pub async fn part_added(db: impl PgExecutor<'_>, part: Uuid, by: Uuid) -> Result<()> {
+pub async fn part_added(db: &mut Tx, part: Uuid, by: Uuid) -> Result<()> {
+    let Some(db) = db.server() else { return Ok(()) };
     sqlx::query!(
         "INSERT INTO notenwart.news (kind, ensemble, part, by_whom)
          SELECT 'parts', e.ensemble, p.id, $2 FROM notenwart.parts p JOIN notenwart.ensemble_works e ON e.work = p.work
@@ -20,7 +24,8 @@ pub async fn part_added(db: impl PgExecutor<'_>, part: Uuid, by: Uuid) -> Result
 }
 
 /// The parts of works an ensemble has from now on.
-pub async fn works_given(db: impl PgExecutor<'_>, ensemble: Uuid, works: &[Uuid], by: Uuid) -> Result<()> {
+pub async fn works_given(db: &mut Tx, ensemble: Uuid, works: &[Uuid], by: Uuid) -> Result<()> {
+    let Some(db) = db.server() else { return Ok(()) };
     sqlx::query!(
         "INSERT INTO notenwart.news (kind, ensemble, part, by_whom)
          SELECT 'parts', $1, p.id, $3 FROM notenwart.parts p WHERE p.work = ANY ($2)
@@ -35,7 +40,8 @@ pub async fn works_given(db: impl PgExecutor<'_>, ensemble: Uuid, works: &[Uuid]
 }
 
 /// A part given to one person.
-pub async fn part_granted(db: impl PgExecutor<'_>, ensemble: Uuid, account: Uuid, part: Uuid, by: Uuid) -> Result<()> {
+pub async fn part_granted(db: &mut Tx, ensemble: Uuid, account: Uuid, part: Uuid, by: Uuid) -> Result<()> {
+    let Some(db) = db.server() else { return Ok(()) };
     sqlx::query!(
         "INSERT INTO notenwart.news (kind, ensemble, part, by_whom, recipient) VALUES ('parts', $1, $2, $3, $4)
          ON CONFLICT (kind, ensemble, part, programme, recipient) DO UPDATE SET last = now(), by_whom = excluded.by_whom",
@@ -49,23 +55,24 @@ pub async fn part_granted(db: impl PgExecutor<'_>, ensemble: Uuid, account: Uuid
     Ok(())
 }
 
-pub async fn programme_changed(db: impl PgExecutor<'_>, ensemble: Uuid, programme: Uuid, by: Uuid) -> Result<()> {
+pub async fn programme_changed(db: &mut Tx, ensemble: Uuid, programme: Uuid, by: Uuid) -> Result<()> {
     changed(db, "programme", ensemble, None, Some(programme), by).await
 }
 
 /// Something new the leaders wrote on a part.
-pub async fn marked(db: impl PgExecutor<'_>, ensemble: Uuid, part: Uuid, by: Uuid) -> Result<()> {
+pub async fn marked(db: &mut Tx, ensemble: Uuid, part: Uuid, by: Uuid) -> Result<()> {
     changed(db, "markings", ensemble, Some(part), None, by).await
 }
 
 async fn changed(
-    db: impl PgExecutor<'_>,
+    db: &mut Tx,
     kind: &str,
     ensemble: Uuid,
     part: Option<Uuid>,
     programme: Option<Uuid>,
     by: Uuid,
 ) -> Result<()> {
+    let Some(db) = db.server() else { return Ok(()) };
     sqlx::query!(
         "INSERT INTO notenwart.news (kind, ensemble, part, programme, by_whom) VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (kind, ensemble, part, programme, recipient) DO UPDATE SET last = now(), by_whom = excluded.by_whom",

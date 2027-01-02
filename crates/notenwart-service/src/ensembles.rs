@@ -4,17 +4,16 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-use aktujo_server::Caller;
 use notenwart_core::{Role, works::check_number, works::text};
 use notenwart_store::{
-    PgConnection,
+    Tx,
     ensembles::{self, Ensemble, Played, Plays},
     instruments, is_taken, news,
     sharing::{self, Granted},
 };
 use uuid::Uuid;
 
-use crate::{Error, Here, ProgrammeView, Refusal, Result, Service, blocking, role_of, uuid, valid_name};
+use crate::{Caller, Error, Here, ProgrammeView, Refusal, Result, Service, blocking, uuid, valid_name};
 
 /// An ensemble, and whether whoever asks looks after it.
 #[derive(Debug, Clone)]
@@ -97,7 +96,7 @@ impl Service {
     pub async fn ensemble(&self, caller: &Caller, id: Uuid) -> Result<EnsembleDetail> {
         let here = self.here(caller).await?;
         let view = self.seen(&here, id).await?;
-        let mut members = ensembles::members(&mut *self.db.acquire().await?, id).await?;
+        let mut members = ensembles::members(&self.db, id).await?;
         if !view.manages {
             let me = uuid(&caller.account.id)?;
             members.retain(|(member, _)| member.account == me);
@@ -120,9 +119,13 @@ impl Service {
     pub async fn add_ensemble(&self, caller: &Caller, name: &str, about: Option<String>) -> Result<EnsembleView> {
         let here = self.as_staff(caller).await?;
         let (name, about) = (valid_name(name)?, text(about));
-        let mut db = self.db.acquire().await?;
-        let id = ensembles::insert(&mut db, here.id, &name, about.as_deref()).await.map_err(named)?;
-        drop(db);
+        let mut tx = self.db.begin().await?;
+        let id = ensembles::insert(&mut tx, here.id, &name, about.as_deref()).await.map_err(named)?;
+        if here.is_on_device() {
+            // There is nobody else to play in it or to lead it, and whoever leads sees every part.
+            ensembles::put_member(&mut tx, id, uuid(&caller.account.id)?, true).await?;
+        }
+        tx.commit().await?;
         self.seen(&here, id).await
     }
 
@@ -152,7 +155,7 @@ impl Service {
     /// Everyone in the library who is not in the ensemble yet, by name, for whoever looks after it.
     pub async fn candidates(&self, caller: &Caller, id: Uuid) -> Result<Vec<Candidate>> {
         let here = self.managing(caller, id).await?;
-        let there = ensembles::members(&mut *self.db.acquire().await?, id).await?;
+        let there = ensembles::members(&self.db, id).await?;
         let there: HashSet<Uuid> = there.into_iter().map(|(member, _)| member.account).collect();
         let roles = self.roles(&here).await?;
         let names = self.names(&here).await?.into_iter();
@@ -175,7 +178,7 @@ impl Service {
         // Nobody takes them out of the library, or their role, meanwhile.
         let _changing = self.changing.lock().await;
         let space = here.space.clone();
-        let role = blocking(caller, move |organisation, _| role_of(organisation, &space, &account.to_string()));
+        let role = blocking(caller, move |organisation, _| organisation.role_of(&space, &account.to_string()));
         let role = role.await?.ok_or(Refusal::UnknownPerson)?;
         let led = ensembles::leads(&self.db, id, account).await?.unwrap_or(false);
         if leads != led && !here.role.is_staff() {
@@ -235,7 +238,7 @@ impl Service {
         Ok(())
     }
 
-    pub(crate) async fn give(&self, db: &mut PgConnection, here: &Here, id: Uuid, works: &[Uuid]) -> Result<()> {
+    pub(crate) async fn give(&self, db: &mut Tx, here: &Here, id: Uuid, works: &[Uuid]) -> Result<()> {
         let wanted: BTreeSet<Uuid> = works.iter().copied().collect();
         if !here.role.is_staff() {
             let asker = uuid(&here.caller.account.id)?;
@@ -266,7 +269,7 @@ impl Service {
     /// The single parts granted to its members, for whoever looks after it.
     pub async fn grants(&self, caller: &Caller, id: Uuid) -> Result<Vec<GrantView>> {
         let here = self.managing(caller, id).await?;
-        let grants = sharing::grants(&self.db, id).await?;
+        let grants = sharing::grants(&self.server()?.db, id).await?;
         let names = self.names(&here).await?;
         let view =
             |granted: Granted| GrantView { name: names.get(&granted.account).cloned().unwrap_or_default(), granted };
@@ -278,10 +281,10 @@ impl Service {
     pub async fn grant(&self, caller: &Caller, id: Uuid, account: Uuid, part: Uuid) -> Result<()> {
         let here = self.managing(caller, id).await?;
         let (by, mut tx) = (uuid(&caller.account.id)?, self.db.begin().await?);
-        if !sharing::grant(&mut *tx, id, account, part, by).await? {
+        if !sharing::grant(tx.server().ok_or(Refusal::ServerOnly)?, id, account, part, by).await? {
             return Err(Refusal::NotGrantable.into());
         }
-        news::part_granted(&mut *tx, id, account, part, by).await?;
+        news::part_granted(&mut tx, id, account, part, by).await?;
         tx.commit().await?;
         self.share(&here).await;
         Ok(())
@@ -289,7 +292,7 @@ impl Service {
 
     pub async fn take_back(&self, caller: &Caller, id: Uuid, account: Uuid, part: Uuid) -> Result<()> {
         let here = self.managing(caller, id).await?;
-        if !sharing::take_back(&self.db, id, account, part).await? {
+        if !sharing::take_back(&self.server()?.db, id, account, part).await? {
             return Err(Refusal::UnknownGrant.into());
         }
         self.share(&here).await;
@@ -352,7 +355,11 @@ impl Service {
     }
 
     /// The names of the organisation's accounts.
-    async fn names(&self, here: &Here) -> Result<HashMap<Uuid, String>> {
+    pub(crate) async fn names(&self, here: &Here) -> Result<HashMap<Uuid, String>> {
+        if here.is_on_device() {
+            let account = &here.caller.account;
+            return Ok([(uuid(&account.id)?, account.name.clone())].into());
+        }
         let accounts = self.accounts(here.id).await?;
         Ok(accounts.into_iter().map(|account| (account.id, account.display_name)).collect())
     }

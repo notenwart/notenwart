@@ -295,3 +295,11 @@ CREATE TABLE loans (
 CREATE INDEX loans_open ON loans (organisation) WHERE returned_on IS NULL;
 CREATE INDEX loans_work ON loans (work);
 CREATE INDEX loans_borrower ON loans (borrower);
+
+-- The one person of this device, and what stands for their organisation above: both made by chance, once.
+CREATE TABLE device (
+    only          integer NOT NULL PRIMARY KEY CHECK (only = 1),
+    organisation  blob NOT NULL,
+    person        blob NOT NULL,
+    name          text NOT NULL CHECK (length(name) BETWEEN 1 AND 120)
+);

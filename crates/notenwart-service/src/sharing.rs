@@ -20,14 +20,14 @@ use kernoid_platform::jobs::{
 };
 use notenwart_core::{Language, NAME, sharing::gets};
 use notenwart_store::{
-    PgPool, guests, libraries,
+    Db, PgPool, guests, libraries,
     sharing::{self, Key, Shown, Wanted},
 };
 use serde_json::{Value, json};
 use tokio::sync::Mutex;
 use uuid::Uuid;
 
-use crate::{Error, Notices, Result, parsed, role, uuid};
+use crate::{Error, Notices, Place, Result, parsed, role, uuid};
 
 /// The kinds of the jobs.
 const SHARE: &str = "notenwart.share";
@@ -35,7 +35,7 @@ const EMPTY: &str = "notenwart.empty_bin";
 const REMIND: &str = "notenwart.remind";
 const NEWS: &str = "notenwart.news";
 /// How many days a document nothing names any more stays in the bin.
-const DAYS: i32 = 30;
+pub(crate) const DAYS: i32 = 30;
 /// How many documents change at once: meanwhile nobody else gets to the space.
 const AT_ONCE: usize = 100;
 /// The longest name of a group in aktujo, in characters.
@@ -58,7 +58,9 @@ pub(crate) async fn ask(queue: &Queue, organisation: Uuid) {
 /// The jobs on the libraries.
 #[derive(Debug, Clone)]
 pub struct Upkeep {
-    db: PgPool,
+    db: Db,
+    /// The same, for what there is on a server alone.
+    server: PgPool,
     organisations: Arc<Organisations>,
     filing: Filing,
     notices: Notices,
@@ -68,7 +70,7 @@ pub struct Upkeep {
 
 impl Upkeep {
     pub fn new(db: PgPool, organisations: Arc<Organisations>, filing: Filing, notices: Notices) -> Self {
-        Self { db, organisations, filing, notices, busy: Arc::default() }
+        Self { db: db.clone().into(), server: db, organisations, filing, notices, busy: Arc::default() }
     }
 
     /// The handlers of the jobs, for kernoid's worker.
@@ -85,11 +87,11 @@ impl Upkeep {
             })
             .on_with_limit(REMIND, 1, move |job: JobContext, _: Value| {
                 let upkeep = reminding.clone();
-                async move { outcome(upkeep.notices.remind(&upkeep.db, &job).await) }
+                async move { outcome(upkeep.notices.remind(&upkeep.server, &job).await) }
             })
             .on_with_limit(NEWS, 1, move |job: JobContext, _: Value| {
                 let upkeep = telling.clone();
-                async move { outcome(upkeep.notices.tell_news(&upkeep.db, &job).await) }
+                async move { outcome(upkeep.notices.tell_news(&upkeep.server, &job).await) }
             })
     }
 
@@ -130,7 +132,7 @@ impl Upkeep {
         let _busy = self.busy.lock().await;
         let filing = self.filing.0.lock().await;
         let Some(library) = libraries::find(&self.db, id).await? else { return Ok(()) };
-        let wanted = sharing::wanted(&self.db, id).await?;
+        let wanted = sharing::wanted(&self.server, id).await?;
         // What is to go into the bin yet must not be uploaded again meanwhile.
         let _filing = wanted.binned.values().any(|is_there| !is_there).then_some(filing);
         let language = Language::of_code(&library.language).ok_or(Error::Broken)?;
@@ -146,7 +148,7 @@ impl Upkeep {
         })
         .await?;
         for (key, group) in made {
-            sharing::insert_group(&self.db, id, key, &group.to_string()).await?;
+            sharing::insert_group(&self.server, id, key, &group.to_string()).await?;
             sharing.groups.insert(key, group);
         }
         let (gone, binned, failed) = blocking(move || {
@@ -155,14 +157,14 @@ impl Upkeep {
             Ok((sharing.remove_groups()?, binned, failed))
         })
         .await?;
-        sharing::remove_groups(&self.db, &gone).await?;
+        sharing::remove_groups(&self.server, &gone).await?;
         sharing::are_binned(&self.db, &binned).await?;
         if failed > 0 { Err(Error::NotShown(failed)) } else { Ok(()) }
     }
 
     /// Deletes for good what has been in the bins long enough.
     async fn empty_bins(&self, job: &JobContext) -> Result<()> {
-        guests::forget(&self.db, DAYS).await?;
+        guests::forget(&self.server, DAYS).await?;
         for id in libraries::organisations(&self.db).await? {
             let Some(library) = libraries::find(&self.db, id).await? else { continue };
             let old = sharing::long_binned(&self.db, id, DAYS).await?;
@@ -181,7 +183,7 @@ impl Upkeep {
                 }
                 let (organisation, space): (_, SpaceId) = (organisation.clone(), parsed(&library.space)?);
                 let purged: DocumentId = parsed(&document)?;
-                blocking(move || purge(&organisation, &space, &purged)).await?;
+                blocking(move || purge(&Place::Server(organisation), &space, &purged)).await?;
                 sharing::unbin(&self.db, &[document]).await?;
             }
         }
@@ -190,12 +192,12 @@ impl Upkeep {
 }
 
 /// Deletes a document for good if it is still in the bin and may go.
-fn purge(organisation: &Organisation, space: &SpaceId, document: &DocumentId) -> Result<()> {
+pub(crate) fn purge(organisation: &Place, space: &SpaceId, document: &DocumentId) -> Result<()> {
     let mut workspace = organisation.lock();
     if workspace.document(space, document).is_ok_and(|found| found.trashed && !found.is_locked()) {
         workspace.purge(space, document)?;
         drop(workspace);
-        organisation.syncer().written();
+        organisation.written();
     }
     Ok(())
 }

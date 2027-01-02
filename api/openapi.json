@@ -2166,6 +2166,105 @@
         }
       }
     },
+    "/notenwart/api/v1/local/browser": {
+      "post": {
+        "tags": [
+          "local"
+        ],
+        "summary": "On one device alone: a link that opens the web app in the browser, signed in.",
+        "operationId": "browser",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkView"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/local/open": {
+      "post": {
+        "tags": [
+          "local"
+        ],
+        "summary": "On one device alone: opens the web app in this browser for the code of a link. The session is in a cookie.",
+        "operationId": "open",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Code"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/local/session": {
+      "post": {
+        "tags": [
+          "local"
+        ],
+        "summary": "On one device alone: a session for the app that started the program, for the secret it gave it. As often as it asks.",
+        "operationId": "session",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Secret"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/music": {
       "get": {
         "tags": [
@@ -5003,6 +5102,18 @@
           }
         }
       },
+      "Code": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "From the fragment of the link."
+          }
+        }
+      },
       "EnsembleDetail": {
         "type": "object",
         "description": "An ensemble with who is in it and what it plays.",
@@ -5569,6 +5680,18 @@
           "role": {
             "$ref": "#/components/schemas/Role",
             "description": "The role of whoever asks."
+          }
+        }
+      },
+      "LinkView": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Where the web app opens, once and within a minute: to be put after the address of the program."
           }
         }
       },
@@ -6987,6 +7110,58 @@
           }
         }
       },
+      "Secret": {
+        "type": "object",
+        "required": [
+          "secret"
+        ],
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "What the app started the program with."
+          }
+        }
+      },
+      "SessionAccount": {
+        "type": "object",
+        "required": [
+          "id",
+          "address",
+          "display_name"
+        ],
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "SessionView": {
+        "type": "object",
+        "description": "A session of the app, as kernoid's API tells one.",
+        "required": [
+          "token",
+          "expires_at",
+          "account"
+        ],
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/SessionAccount"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string",
+            "description": "To be sent as `Authorization: Bearer …`."
+          }
+        }
+      },
       "SourceView": {
         "type": "object",
         "description": "A PDF of a work, as it was uploaded.",
@@ -7023,7 +7198,8 @@
           "set_up",
           "may_set_up",
           "largest_upload",
-          "ai"
+          "ai",
+          "local"
         ],
         "properties": {
           "account": {
@@ -7048,6 +7224,10 @@
                 "type": "null"
               }
             ]
+          },
+          "local": {
+            "type": "boolean",
+            "description": "Whether this is notenwart on one device, for one person: what takes other people – accounts, people, guest links, notices,\nsingle parts granted – answers 404 with the code `server_only`."
           },
           "may_set_up": {
             "type": "boolean",
@@ -7569,6 +7749,10 @@
     {
       "name": "ensembles",
       "description": "Ensembles, who is in them and what they play"
+    },
+    {
+      "name": "local",
+      "description": "notenwart on one device (`notenwart local`), for one person without an account"
     }
   ]
 }

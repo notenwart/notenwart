@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Printed parts lent from the archive: the staff keep them, everyone sees what they borrowed themselves.
 
-use aktujo_server::Caller;
 use notenwart_core::loans::Details;
 use notenwart_store::{
     loans::{self, Loan, Which},
@@ -9,7 +8,7 @@ use notenwart_store::{
 };
 use uuid::Uuid;
 
-use crate::{Here, Refusal, Result, Service, uuid};
+use crate::{Caller, Here, Refusal, Result, Service, uuid};
 
 impl Service {
     /// What is out, or everything that ever was.
@@ -68,8 +67,6 @@ impl Service {
         if !self.roles(here).await?.contains_key(&account) {
             return Err(Refusal::Borrower.into());
         }
-        let accounts = self.accounts(here.id).await?;
-        let found = accounts.into_iter().find(|found| found.id == account).ok_or(Refusal::Borrower)?;
-        Ok(found.display_name)
+        Ok(self.names(here).await?.remove(&account).ok_or(Refusal::Borrower)?)
     }
 }

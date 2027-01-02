@@ -21,6 +21,7 @@ mod markings;
 mod notices;
 mod people;
 mod pictures;
+mod place;
 mod programmes;
 mod recognition;
 mod recordings;
@@ -30,12 +31,12 @@ mod works;
 
 use std::sync::Arc;
 
-use aktujo_server::{Account, Caller, Organisation, Organisations, Server};
-use aktujo_service::{PersonId, Reader, SpaceId, StreamId};
+use aktujo_server::{Account, Organisations, Server};
+use aktujo_service::{Reader, SpaceId, StreamId};
 use kernoid_accounts::Identity;
 use kernoid_platform::{jobs::Queue, limits::Limits};
 use notenwart_core::{Language, Role, import::name};
-use notenwart_store::{PgPool, libraries};
+use notenwart_store::{Db, PgPool, libraries};
 use tokio::sync::{Mutex, Semaphore};
 use uuid::Uuid;
 
@@ -67,6 +68,7 @@ pub use notenwart_store::{
 pub use notices::Notices;
 pub use people::{Added, Change, Link, NewPerson, Person};
 pub use pictures::{Picture, Size};
+pub use place::{Caller, Device, Place};
 pub use programmes::ProgrammeView;
 pub use recognition::Recognition;
 pub use recordings::Heard;
@@ -77,9 +79,27 @@ pub use works::{Filter, Suggestions, WorkView};
 /// How many PDFs are read, cut or drawn at once: each takes a processor and memory for the whole file.
 const DRAWING: usize = 2;
 
-/// notenwart on a running server.
+/// notenwart on a running server, or on one device.
 #[derive(Debug, Clone)]
 pub struct Service {
+    db: Db,
+    /// None on one device.
+    server: Option<Arc<OnServer>>,
+    /// Changes to who is in a library go one after the other: they read, decide and write in several stores.
+    changing: Arc<Mutex<()>>,
+    filing: Filing,
+    drawing: Arc<Semaphore>,
+    pictures: Pictures,
+    /// aktujo's: what reads the documents reads what is none yet, too.
+    reader: Arc<Reader>,
+    ai: Option<Arc<Ai>>,
+    largest_upload: usize,
+}
+
+/// What a server has, where there are others.
+#[derive(Debug)]
+pub(crate) struct OnServer {
+    /// The same database, for what there is on a server alone.
     db: PgPool,
     identity: Identity,
     organisations: Arc<Organisations>,
@@ -87,18 +107,9 @@ pub struct Service {
     notices: Notices,
     mail: bool,
     /// The page where a password is chosen is below it.
-    public_url: Arc<str>,
-    /// Changes to who is in a library go one after the other: they read, decide and write in several stores.
-    changing: Arc<Mutex<()>>,
-    filing: Filing,
+    public_url: String,
     /// For what is to be done afterwards.
     queue: Queue,
-    drawing: Arc<Semaphore>,
-    pictures: Pictures,
-    /// aktujo's: what reads the documents reads what is none yet, too.
-    reader: Arc<Reader>,
-    ai: Option<Arc<Ai>>,
-    largest_upload: usize,
 }
 
 /// What the operator decides.
@@ -126,6 +137,13 @@ pub(crate) struct Here {
     pub(crate) logo: Option<String>,
 }
 
+impl Here {
+    /// Whether whoever asks is the only one there is.
+    pub(crate) fn is_on_device(&self) -> bool {
+        matches!(self.caller.place, Place::Device(_))
+    }
+}
+
 /// What someone may know of the others in their organisation.
 #[derive(Debug, Clone)]
 pub struct Known {
@@ -145,7 +163,8 @@ impl Known {
 }
 
 impl Service {
-    /// `filing` is the one of the [`Upkeep`], whose jobs `server` runs. None if the accounts are not the server's own.
+    /// On a server. `filing` is the one of the [`Upkeep`], whose jobs `server` runs. None if the accounts are not the
+    /// server's own.
     pub fn new(
         db: PgPool,
         server: &Server,
@@ -157,23 +176,36 @@ impl Service {
     ) -> Option<Self> {
         let kernoid = server.kernoid()?;
         let organisations = server.organisations().clone();
-        Some(Self {
-            db,
+        let server = OnServer {
+            db: db.clone(),
             identity: kernoid.state().identity.clone(),
             limits: Limits::new(organisations.db().clone()),
             organisations,
             notices,
             mail: choices.mail,
             public_url: public_url.into(),
+            queue: kernoid.queue().clone(),
+        };
+        Some(Self::with(db.into(), Some(server), filing, reader, choices))
+    }
+
+    /// On one device, for the one person there: what takes other people is refused.
+    pub fn on_device(db: Db, reader: Arc<Reader>, choices: Choices) -> Self {
+        Self::with(db, None, Filing::default(), reader, choices)
+    }
+
+    fn with(db: Db, server: Option<OnServer>, filing: Filing, reader: Arc<Reader>, choices: Choices) -> Self {
+        Self {
+            db,
+            server: server.map(Arc::new),
             changing: Arc::default(),
             filing,
-            queue: kernoid.queue().clone(),
             drawing: Arc::new(Semaphore::new(DRAWING)),
             pictures: Pictures::default(),
             reader,
             ai: choices.ai.map(Arc::new),
             largest_upload: choices.largest_upload,
-        })
+        }
     }
 
     /// The largest PDF that is taken, in bytes.
@@ -181,14 +213,19 @@ impl Service {
         self.largest_upload
     }
 
+    /// For what one device does not have.
+    pub(crate) fn server(&self) -> Result<&OnServer> {
+        Ok(self.server.as_deref().ok_or(Refusal::ServerOnly)?)
+    }
+
     /// The library whoever asks is in.
     pub(crate) async fn here(&self, caller: &Caller) -> Result<Here> {
-        let id = uuid(caller.organisation.name())?;
+        let id = uuid(caller.place.name())?;
         let library = libraries::find(&self.db, id).await?.ok_or(Refusal::NotSetUp)?;
         let space: SpaceId = parsed(&library.space)?;
         let role = {
             let (space, account) = (space.clone(), caller.account.id.clone());
-            blocking(caller, move |organisation, _| role_of(organisation, &space, &account)).await?
+            blocking(caller, move |organisation, _| organisation.role_of(&space, &account)).await?
         };
         Ok(Here {
             caller: caller.clone(),
@@ -232,7 +269,7 @@ impl Service {
             Err(Error::Refused(Refusal::NotSetUp)) => {
                 return Ok(Known { account, others: true, pictures: true, library: None });
             }
-            Err(Error::Refused(Refusal::NotInLibrary)) => libraries::find(&self.db, uuid(caller.organisation.name())?),
+            Err(Error::Refused(Refusal::NotInLibrary)) => libraries::find(&self.db, uuid(caller.place.name())?),
             Err(error) => return Err(error),
         };
         let library = library.await?.ok_or(Refusal::NotSetUp)?;
@@ -242,25 +279,14 @@ impl Service {
     /// Has the space show everything to whom it is for, after a change of members, works, parts or instruments. What
     /// notenwart itself answers goes by the tables, and so at once.
     pub(crate) async fn share(&self, here: &Here) {
-        sharing::ask(&self.queue, here.id).await;
+        if let Some(server) = &self.server {
+            sharing::ask(&server.queue, here.id).await;
+        }
     }
 }
 
 pub(crate) fn valid_name(text: &str) -> Result<String> {
     name(text).ok_or(Refusal::Name.into())
-}
-
-/// The person an account is in the library, if any.
-pub(crate) fn person_of(organisation: &Organisation, space: &SpaceId, account: &str) -> Result<Option<PersonId>> {
-    Ok(organisation.persons(account)?.get(space).cloned())
-}
-
-/// The role of an account in the library; none if it is not in it.
-pub(crate) fn role_of(organisation: &Organisation, space: &SpaceId, account: &str) -> Result<Option<Role>> {
-    let Some(person) = person_of(organisation, space, account)? else { return Ok(None) };
-    let person = person.to_string();
-    let members = organisation.lock().members(space)?;
-    Ok(members.iter().find(|member| member.person == person).map(|member| role(&member.role)))
 }
 
 /// A role of the space; one that is not notenwart's – given through aktujo – counts as the least.
@@ -271,10 +297,10 @@ pub(crate) fn role(id: &str) -> Role {
 /// Runs what waits for the space where it may.
 pub(crate) async fn blocking<T: Send + 'static>(
     caller: &Caller,
-    work: impl FnOnce(&Organisation, &Account) -> Result<T> + Send + 'static,
+    work: impl FnOnce(&Place, &Account) -> Result<T> + Send + 'static,
 ) -> Result<T> {
     let caller = caller.clone();
-    tokio::task::spawn_blocking(move || work(&caller.organisation, &caller.account)).await?
+    tokio::task::spawn_blocking(move || work(&caller.place, &caller.account)).await?
 }
 
 pub(crate) fn uuid(text: &str) -> Result<Uuid> {

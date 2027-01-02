@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! The instruments of an organisation and their families, as it names and orders them.
 
-use aktujo_server::Caller;
 use notenwart_core::{NAME, works::once_each, works::text};
 use notenwart_store::{
     instruments::{self, Instrument, InstrumentFamily, Written},
@@ -9,7 +8,7 @@ use notenwart_store::{
 };
 use uuid::Uuid;
 
-use crate::{Error, Here, Refusal, Result, Service, valid_name};
+use crate::{Caller, Error, Here, Refusal, Result, Service, valid_name};
 
 /// The most other names of an instrument.
 const ALIASES: usize = 30;

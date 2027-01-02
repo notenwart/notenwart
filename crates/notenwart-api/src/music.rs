@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Instruments with their families, and ensembles.
 
-use aktujo_server::Caller;
 use axum::{
     Json, Router,
     extract::{Path, State},
@@ -14,6 +13,7 @@ use uuid::Uuid;
 use crate::{
     Body,
     answers::{Answer, to_the_end},
+    asked::Asked,
     at,
     views::{
         CandidateView, EnsembleDetail, EnsembleView, FamilyView, GivenWorks, GrantView, InstrumentView, MemberView,
@@ -42,7 +42,10 @@ pub(crate) fn quick() -> Router<Service> {
 /// The instruments of the library, in its order.
 #[utoipa::path(get, path = "/notenwart/api/v1/instruments", tag = "instruments",
     responses((status = 200, body = Vec<InstrumentView>), (status = 403, body = Problem)))]
-pub(crate) async fn instruments(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<InstrumentView>>> {
+pub(crate) async fn instruments(
+    State(service): State<Service>,
+    Asked(caller): Asked,
+) -> Answer<Json<Vec<InstrumentView>>> {
     Ok(Json(service.instruments(&caller).await?.into_iter().map(Into::into).collect()))
 }
 
@@ -52,7 +55,7 @@ pub(crate) async fn instruments(State(service): State<Service>, caller: Caller) 
         (status = 422, body = Problem)))]
 pub(crate) async fn add_instrument(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     body: Body<NewInstrument>,
 ) -> Answer<(StatusCode, Json<InstrumentView>)> {
     let Json(new) = body?;
@@ -66,7 +69,7 @@ pub(crate) async fn add_instrument(
         (status = 409, body = Problem), (status = 422, body = Problem)))]
 pub(crate) async fn change_instrument(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(instrument): Path<Uuid>,
     body: Body<NewInstrument>,
 ) -> Answer<Json<InstrumentView>> {
@@ -81,7 +84,7 @@ pub(crate) async fn change_instrument(
         (status = 409, body = Problem)))]
 pub(crate) async fn remove_instrument(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(instrument): Path<Uuid>,
 ) -> Answer<StatusCode> {
     service.remove_instrument(&caller, instrument).await?;
@@ -96,7 +99,7 @@ pub(crate) async fn remove_instrument(
         (status = 422, body = Problem)))]
 pub(crate) async fn merge_instrument(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(instrument): Path<Uuid>,
     body: Body<Merge>,
 ) -> Answer<Json<InstrumentView>> {
@@ -107,7 +110,7 @@ pub(crate) async fn merge_instrument(
 /// The families of the instruments, in the library's order.
 #[utoipa::path(get, path = "/notenwart/api/v1/instrument-families", tag = "instruments",
     responses((status = 200, body = Vec<FamilyView>), (status = 403, body = Problem)))]
-pub(crate) async fn families(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<FamilyView>>> {
+pub(crate) async fn families(State(service): State<Service>, Asked(caller): Asked) -> Answer<Json<Vec<FamilyView>>> {
     Ok(Json(service.families(&caller).await?.into_iter().map(Into::into).collect()))
 }
 
@@ -117,7 +120,7 @@ pub(crate) async fn families(State(service): State<Service>, caller: Caller) -> 
         (status = 422, body = Problem)))]
 pub(crate) async fn add_family(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     body: Body<NewFamily>,
 ) -> Answer<(StatusCode, Json<FamilyView>)> {
     let Json(new) = body?;
@@ -131,7 +134,7 @@ pub(crate) async fn add_family(
         (status = 409, body = Problem), (status = 422, body = Problem)))]
 pub(crate) async fn change_family(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(family): Path<Uuid>,
     body: Body<NewFamily>,
 ) -> Answer<Json<FamilyView>> {
@@ -146,7 +149,7 @@ pub(crate) async fn change_family(
         (status = 409, body = Problem)))]
 pub(crate) async fn remove_family(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(family): Path<Uuid>,
 ) -> Answer<StatusCode> {
     service.remove_family(&caller, family).await?;
@@ -156,7 +159,7 @@ pub(crate) async fn remove_family(
 /// The ensembles by name: for the roles admin and library all of them, for everybody else their own.
 #[utoipa::path(get, path = "/notenwart/api/v1/ensembles", tag = "ensembles",
     responses((status = 200, body = Vec<EnsembleView>), (status = 403, body = Problem)))]
-pub(crate) async fn ensembles(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<EnsembleView>>> {
+pub(crate) async fn ensembles(State(service): State<Service>, Asked(caller): Asked) -> Answer<Json<Vec<EnsembleView>>> {
     Ok(Json(service.ensembles(&caller).await?.into_iter().map(Into::into).collect()))
 }
 
@@ -166,7 +169,7 @@ pub(crate) async fn ensembles(State(service): State<Service>, caller: Caller) ->
         (status = 422, body = Problem)))]
 pub(crate) async fn add_ensemble(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     body: Body<NewEnsemble>,
 ) -> Answer<(StatusCode, Json<EnsembleView>)> {
     let Json(new) = body?;
@@ -180,7 +183,7 @@ pub(crate) async fn add_ensemble(
     responses((status = 200, body = EnsembleDetail), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn ensemble(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
 ) -> Answer<Json<EnsembleDetail>> {
     Ok(Json(service.ensemble(&caller, ensemble).await?.into()))
@@ -193,7 +196,7 @@ pub(crate) async fn ensemble(
         (status = 409, body = Problem), (status = 422, body = Problem)))]
 pub(crate) async fn change_ensemble(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
     body: Body<NewEnsemble>,
 ) -> Answer<Json<EnsembleView>> {
@@ -207,7 +210,7 @@ pub(crate) async fn change_ensemble(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn remove_ensemble(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
 ) -> Answer<StatusCode> {
     service.remove_ensemble(&caller, ensemble).await?;
@@ -221,7 +224,7 @@ pub(crate) async fn remove_ensemble(
         (status = 404, body = Problem)))]
 pub(crate) async fn candidates(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
 ) -> Answer<Json<Vec<CandidateView>>> {
     Ok(Json(service.candidates(&caller, ensemble).await?.into_iter().map(Into::into).collect()))
@@ -237,7 +240,7 @@ pub(crate) async fn candidates(
         (status = 422, body = Problem)))]
 pub(crate) async fn put_member(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path((ensemble, account)): Path<(Uuid, Uuid)>,
     body: Body<NewMember>,
 ) -> Answer<Json<MemberView>> {
@@ -254,7 +257,7 @@ pub(crate) async fn put_member(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn remove_member(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path((ensemble, account)): Path<(Uuid, Uuid)>,
 ) -> Answer<StatusCode> {
     service.remove_member(&caller, ensemble, account).await?;
@@ -268,7 +271,7 @@ pub(crate) async fn remove_member(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn give_works(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
     body: Body<GivenWorks>,
 ) -> Answer<StatusCode> {
@@ -283,7 +286,7 @@ pub(crate) async fn give_works(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn take_work(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path((ensemble, work)): Path<(Uuid, Uuid)>,
 ) -> Answer<StatusCode> {
     service.take_work(&caller, ensemble, work).await?;
@@ -293,7 +296,7 @@ pub(crate) async fn take_work(
 /// The music of whoever asks: their ensembles by name, with the works and parts they see there.
 #[utoipa::path(get, path = "/notenwart/api/v1/music", tag = "ensembles",
     responses((status = 200, body = Vec<MyEnsemble>), (status = 403, body = Problem)))]
-pub(crate) async fn music(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<MyEnsemble>>> {
+pub(crate) async fn music(State(service): State<Service>, Asked(caller): Asked) -> Answer<Json<Vec<MyEnsemble>>> {
     Ok(Json(service.music(&caller).await?.into_iter().map(Into::into).collect()))
 }
 
@@ -303,7 +306,7 @@ pub(crate) async fn music(State(service): State<Service>, caller: Caller) -> Ans
     responses((status = 200, body = Vec<GrantView>), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn grants(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
 ) -> Answer<Json<Vec<GrantView>>> {
     Ok(Json(service.grants(&caller, ensemble).await?.into_iter().map(Into::into).collect()))
@@ -318,7 +321,7 @@ pub(crate) async fn grants(
         (status = 422, body = Problem)))]
 pub(crate) async fn grant(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path((ensemble, account, part)): Path<(Uuid, Uuid, Uuid)>,
 ) -> Answer<StatusCode> {
     service.grant(&caller, ensemble, account, part).await?;
@@ -332,7 +335,7 @@ pub(crate) async fn grant(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn take_back(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path((ensemble, account, part)): Path<(Uuid, Uuid, Uuid)>,
 ) -> Answer<StatusCode> {
     service.take_back(&caller, ensemble, account, part).await?;

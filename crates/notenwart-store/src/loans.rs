@@ -2,10 +2,12 @@
 //! Printed parts lent.
 
 use notenwart_core::loans::Details;
-use sqlx::{PgConnection, PgExecutor, Result};
+use sqlx::{PgConnection, Result};
 use uuid::Uuid;
 
-#[derive(Debug, Clone)]
+use crate::db::{At, ask};
+
+#[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Loan {
     pub id: Uuid,
     pub work: Uuid,
@@ -32,9 +34,10 @@ pub struct Which {
 }
 
 /// Open ones first, the longest out on top.
-pub async fn list(db: impl PgExecutor<'_>, organisation: Uuid, which: Which) -> Result<Vec<Loan>> {
-    sqlx::query_as!(
-        Loan,
+pub async fn list(db: impl Into<At<'_>>, organisation: Uuid, which: Which) -> Result<Vec<Loan>> {
+    ask!(
+        rows Loan,
+        db,
         r#"SELECT l.id, l.work, w.title, l.item, l.quantity, l.borrower, l.borrower_name,
                   to_char(l.lent_on, 'YYYY-MM-DD') AS "lent_on!", to_char(l.due_on, 'YYYY-MM-DD') AS due_on,
                   to_char(l.returned_on, 'YYYY-MM-DD') AS returned_on, l.note
@@ -48,19 +51,19 @@ pub async fn list(db: impl PgExecutor<'_>, organisation: Uuid, which: Which) -> 
         which.borrower,
         which.returned
     )
-    .fetch_all(db)
-    .await
 }
 
 /// `name` is the one of the account, or what was written.
 pub async fn insert(
-    db: impl PgExecutor<'_>,
+    db: impl Into<At<'_>>,
     organisation: Uuid,
     work: Uuid,
     details: &Details,
     name: &str,
 ) -> Result<Uuid> {
-    sqlx::query_scalar!(
+    ask!(
+        only _,
+        db,
         "INSERT INTO notenwart.loans (organisation, work, item, quantity, borrower, borrower_name, lent_on, due_on,
              returned_on, note)
          VALUES ($1, $2, $3, $4, $5, $6, coalesce($7::text::date, current_date), $8::text::date, $9::text::date, $10)
@@ -76,13 +79,13 @@ pub async fn insert(
         details.returned_on,
         details.note
     )
-    .fetch_one(db)
-    .await
 }
 
 /// Writes a loan anew. Another day or borrower is reminded anew.
-pub async fn update(db: impl PgExecutor<'_>, id: Uuid, details: &Details, name: &str) -> Result<bool> {
-    let updated = sqlx::query!(
+pub async fn update(db: impl Into<At<'_>>, id: Uuid, details: &Details, name: &str) -> Result<bool> {
+    let done = ask!(
+        done,
+        db,
         "UPDATE notenwart.loans SET item = $2, quantity = $3, borrower = $4, borrower_name = $5,
              lent_on = coalesce($6::text::date, lent_on), due_on = $7::text::date, returned_on = $8::text::date, note = $9,
              reminded_at = CASE WHEN (due_on, borrower) IS NOT DISTINCT FROM ($7::text::date, $4) THEN reminded_at END,
@@ -98,23 +101,23 @@ pub async fn update(db: impl PgExecutor<'_>, id: Uuid, details: &Details, name: 
         details.due_on,
         details.returned_on,
         details.note
-    );
-    Ok(updated.execute(db).await?.rows_affected() > 0)
+    )?;
+    Ok(done > 0)
 }
 
-pub async fn remove(db: impl PgExecutor<'_>, id: Uuid) -> Result<()> {
-    sqlx::query!("DELETE FROM notenwart.loans WHERE id = $1", id).execute(db).await?;
+pub async fn remove(db: impl Into<At<'_>>, id: Uuid) -> Result<()> {
+    ask!(done, db, "DELETE FROM notenwart.loans WHERE id = $1", id)?;
     Ok(())
 }
 
 /// Whether something of a work is out.
-pub async fn is_lent(db: impl PgExecutor<'_>, work: Uuid) -> Result<bool> {
-    sqlx::query_scalar!(
+pub async fn is_lent(db: impl Into<At<'_>>, work: Uuid) -> Result<bool> {
+    ask!(
+        only _,
+        db,
         r#"SELECT EXISTS (SELECT FROM notenwart.loans WHERE work = $1 AND returned_on IS NULL) AS "is_lent!""#,
         work
     )
-    .fetch_one(db)
-    .await
 }
 
 /// A loan whose borrower is to be told now.

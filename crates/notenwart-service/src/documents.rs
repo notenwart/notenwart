@@ -4,25 +4,28 @@
 
 use std::sync::MutexGuard;
 
-use aktujo_server::{Account, Organisation};
+use aktujo_server::Account;
 use aktujo_service::{
-    Acting, Adding, AppError, Change, DocumentId, NewFile, Persons, Sha256Hash, Workspace, add_document_with,
-    add_version_with, fetching,
+    Acting, Adding, AppError, Change, DocumentId, NewFile, Sha256Hash, Workspace, add_document_with, add_version_with,
+    fetching,
 };
 use notenwart_store::sharing;
 
-use crate::{Error, Here, Result, Service, blocking, parsed, sharing::staff_only};
+use crate::{
+    Caller, Error, Here, Place, Refusal, Result, Service, blocking, parsed,
+    sharing::{DAYS, purge, staff_only},
+};
 
 const PDF: &str = "application/pdf";
 
 /// The workspace to file something in: as the staff itself; for a leader, whose right to it the tables say, the server
 /// does it, as in the space they only read.
 fn desk<'a>(
-    organisation: &'a Organisation,
+    organisation: &'a Place,
     account: &Account,
     is_staff: bool,
 ) -> Result<impl Fn() -> Acting<MutexGuard<'a, Workspace>> + use<'a>> {
-    let persons = if is_staff { Some(organisation.persons(&account.id)?) } else { None };
+    let persons = if is_staff { organisation.persons(&account.id)? } else { None };
     Ok(move || Acting::new(organisation.lock(), persons.clone()))
 }
 
@@ -35,11 +38,11 @@ pub struct File {
 
 /// Gives the workspace as an account sees it, each time anew: nobody holds it while a file goes to where it is kept.
 pub(crate) fn seen<'a>(
-    organisation: &'a Organisation,
+    organisation: &'a Place,
     account: &Account,
 ) -> Result<impl Fn() -> Acting<MutexGuard<'a, Workspace>> + use<'a>> {
-    let persons: Persons = organisation.persons(&account.id)?;
-    Ok(move || Acting::new(organisation.lock(), Some(persons.clone())))
+    let persons = organisation.persons(&account.id)?;
+    Ok(move || Acting::new(organisation.lock(), persons.clone()))
 }
 
 impl Service {
@@ -136,11 +139,31 @@ impl Service {
             let changes: Vec<_> = unused.into_iter().flat_map(gone).collect();
             workspace.change(&space, &changes).map_err(|refused| Error::from(refused.error))?;
             drop(workspace);
-            organisation.syncer().written();
+            organisation.written();
             Ok(())
         })
         .await?;
         sharing::are_binned(&self.db, documents).await?;
+        Ok(())
+    }
+
+    /// On one device, now and then: puts into the bin what did not get there, and deletes for good what has been in it long
+    /// enough. On a server [`crate::Upkeep`] does it.
+    pub async fn tidy(&self, caller: &Caller) -> Result<()> {
+        let here = match self.here(caller).await {
+            Err(Error::Refused(Refusal::NotSetUp)) => return Ok(()),
+            here => here?,
+        };
+        let _filing = self.filing.0.lock().await;
+        let left = sharing::to_be_binned(&self.db, here.id).await?;
+        if !left.is_empty() {
+            self.try_drop(&here, &left).await?;
+        }
+        for document in sharing::long_binned(&self.db, here.id, DAYS).await? {
+            let (space, purged): (_, DocumentId) = (here.space.clone(), parsed(&document)?);
+            blocking(caller, move |organisation, _| purge(organisation, &space, &purged)).await?;
+            sharing::unbin(&self.db, &[document]).await?;
+        }
         Ok(())
     }
 
@@ -153,7 +176,7 @@ impl Service {
 
 /// As [`Service::read_document`], where one may wait.
 pub(crate) fn read(
-    organisation: &Organisation,
+    organisation: &Place,
     account: &Account,
     space: &aktujo_service::SpaceId,
     document: &DocumentId,
@@ -172,7 +195,7 @@ pub(crate) fn read(
 }
 
 /// After a change to a document: what it wrote is at the relay already, so nothing is asked there about the others.
-pub(crate) fn written(organisation: &Organisation) {
-    organisation.syncer().written();
-    organisation.worker().wake();
+pub(crate) fn written(organisation: &Place) {
+    organisation.written();
+    organisation.read();
 }

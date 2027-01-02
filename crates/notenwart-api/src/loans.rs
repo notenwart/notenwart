@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Printed parts lent from the archive.
 
-use aktujo_server::Caller;
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -16,6 +15,7 @@ use uuid::Uuid;
 use crate::{
     Body,
     answers::Answer,
+    asked::Asked,
     at,
     views::{LoanView, NewLoan, Problem},
 };
@@ -41,7 +41,7 @@ pub(crate) struct Which {
     responses((status = 200, body = Vec<LoanView>), (status = 403, body = Problem)))]
 pub(crate) async fn loans(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Query(Which { returned }): Query<Which>,
 ) -> Answer<Json<Vec<LoanView>>> {
     Ok(Json(service.loans(&caller, None, returned).await?.into_iter().map(Into::into).collect()))
@@ -53,7 +53,7 @@ pub(crate) async fn loans(
     responses((status = 200, body = Vec<LoanView>), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn work_loans(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(work): Path<Uuid>,
 ) -> Answer<Json<Vec<LoanView>>> {
     Ok(Json(service.loans(&caller, Some(work), true).await?.into_iter().map(Into::into).collect()))
@@ -62,7 +62,7 @@ pub(crate) async fn work_loans(
 /// What whoever asks has to bring back.
 #[utoipa::path(get, path = "/notenwart/api/v1/music/loans", tag = "loans",
     responses((status = 200, body = Vec<LoanView>), (status = 403, body = Problem)))]
-pub(crate) async fn borrowed(State(service): State<Service>, caller: Caller) -> Answer<Json<Vec<LoanView>>> {
+pub(crate) async fn borrowed(State(service): State<Service>, Asked(caller): Asked) -> Answer<Json<Vec<LoanView>>> {
     Ok(Json(service.borrowed(&caller).await?.into_iter().map(Into::into).collect()))
 }
 
@@ -74,7 +74,7 @@ pub(crate) async fn borrowed(State(service): State<Service>, caller: Caller) -> 
         (status = 422, body = Problem)))]
 pub(crate) async fn lend(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(work): Path<Uuid>,
     body: Body<NewLoan>,
 ) -> Answer<(StatusCode, Json<LoanView>)> {
@@ -89,7 +89,7 @@ pub(crate) async fn lend(
         (status = 422, body = Problem)))]
 pub(crate) async fn change_loan(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(loan): Path<Uuid>,
     body: Body<NewLoan>,
 ) -> Answer<Json<LoanView>> {
@@ -103,7 +103,7 @@ pub(crate) async fn change_loan(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn remove_loan(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(loan): Path<Uuid>,
 ) -> Answer<StatusCode> {
     service.remove_loan(&caller, loan).await?;

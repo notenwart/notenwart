@@ -30,7 +30,7 @@ pub(crate) fn routes(service: Service) -> Router {
 }
 
 async fn known(State(service): State<Service>, caller: Caller) -> Response {
-    match service.may_know(&caller).await {
+    match service.may_know(&caller.into()).await {
         Ok(known) => (StatusCode::NOT_FOUND, Extension(known)).into_response(),
         Err(error) => failed(&error),
     }

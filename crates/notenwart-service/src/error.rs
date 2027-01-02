@@ -158,6 +158,8 @@ pub enum Refusal {
     /// What is wrong with it.
     #[error("this is no PDF that can be read: {0}")]
     NotPdf(String),
+    #[error("there is nobody else here: this takes notenwart on a server")]
+    ServerOnly,
     /// What the accounts say.
     #[error("{0}")]
     Accounts(String),
@@ -237,6 +239,7 @@ impl Refusal {
             Self::PlaysTwice => "plays_twice",
             Self::UploadedAlready(_) => "uploaded_already",
             Self::NotPdf(_) => "not_pdf",
+            Self::ServerOnly => "server_only",
             Self::Accounts(_) => "accounts",
         }
     }

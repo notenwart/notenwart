@@ -3,7 +3,6 @@
 
 use std::collections::HashMap;
 
-use aktujo_server::Caller;
 use notenwart_core::programmes::{Details, Entry, order};
 use notenwart_store::{
     news,
@@ -11,7 +10,7 @@ use notenwart_store::{
 };
 use uuid::Uuid;
 
-use crate::{Here, Refusal, Result, Service, uuid};
+use crate::{Caller, Here, Refusal, Result, Service, uuid};
 
 /// A concert with what is played there.
 #[derive(Debug, Clone)]
@@ -30,8 +29,8 @@ impl Service {
     pub async fn add_programme(&self, caller: &Caller, ensemble: Uuid, details: Details) -> Result<ProgrammeView> {
         self.managing(caller, ensemble).await?;
         let mut tx = self.db.begin().await?;
-        let id = programmes::insert(&mut *tx, ensemble, &details.clean()?).await?;
-        news::programme_changed(&mut *tx, ensemble, id, uuid(&caller.account.id)?).await?;
+        let id = programmes::insert(&mut tx, ensemble, &details.clean()?).await?;
+        news::programme_changed(&mut tx, ensemble, id, uuid(&caller.account.id)?).await?;
         tx.commit().await?;
         self.programme_of(ensemble, id).await
     }
@@ -39,8 +38,8 @@ impl Service {
     pub async fn change_programme(&self, caller: &Caller, id: Uuid, details: Details) -> Result<ProgrammeView> {
         let (_, ensemble) = self.managing_programme(caller, id).await?;
         let mut tx = self.db.begin().await?;
-        programmes::update(&mut *tx, id, &details.clean()?).await?;
-        news::programme_changed(&mut *tx, ensemble, id, uuid(&caller.account.id)?).await?;
+        programmes::update(&mut tx, id, &details.clean()?).await?;
+        news::programme_changed(&mut tx, ensemble, id, uuid(&caller.account.id)?).await?;
         tx.commit().await?;
         self.programme_of(ensemble, id).await
     }
@@ -64,7 +63,7 @@ impl Service {
         if !programmes::set_items(&mut tx, id, &entries).await? {
             return Err(Refusal::UnknownProgramme.into());
         }
-        news::programme_changed(&mut *tx, ensemble, id, uuid(&caller.account.id)?).await?;
+        news::programme_changed(&mut tx, ensemble, id, uuid(&caller.account.id)?).await?;
         tx.commit().await?;
         self.share(&here).await;
         self.programme_of(ensemble, id).await

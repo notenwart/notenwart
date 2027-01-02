@@ -7,8 +7,10 @@ use std::collections::BTreeMap;
 use sqlx::{PgConnection, PgExecutor, PgPool, Result};
 use uuid::Uuid;
 
+use crate::db::{At, ask};
+
 /// A part someone sees, with the ensemble through which.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, sqlx::FromRow)]
 pub struct Visible {
     pub ensemble: Uuid,
     pub work: Uuid,
@@ -26,9 +28,10 @@ pub struct Visible {
 
 /// The parts an account sees through its ensembles, by title and in the order of the instruments; `leads`: whether its
 /// role lets it lead.
-pub async fn visible(db: impl PgExecutor<'_>, organisation: Uuid, account: Uuid, leads: bool) -> Result<Vec<Visible>> {
-    sqlx::query_as!(
-        Visible,
+pub async fn visible(db: impl Into<At<'_>>, organisation: Uuid, account: Uuid, leads: bool) -> Result<Vec<Visible>> {
+    ask!(
+        rows Visible,
+        db,
         r#"SELECT v.ensemble AS "ensemble!", w.id AS work, w.title, w.composer, w.arranger, p.id AS part, p.label,
                   cardinality(p.pages) AS "pages!",
                   to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "updated_at!",
@@ -43,51 +46,62 @@ pub async fn visible(db: impl PgExecutor<'_>, organisation: Uuid, account: Uuid,
                 LEFT JOIN notenwart.instrument_families f ON f.id = i.family
            WHERE w.organisation = $1 AND v.account = $2 AND (v.plays OR (v.leads AND $3))
            ORDER BY lower(w.title), w.created_at, w.id, f.sort NULLS FIRST, i.sort, lower(i.name),
+                    p.number NULLS FIRST, lower(p.label)"#
+        / r#"SELECT v.ensemble, w.id AS work, w.title, w.composer, w.arranger, p.id AS part, p.label,
+                  cardinality(p.pages) AS pages, p.updated_at,
+                  (SELECT max(m.updated_at) FROM (
+                      SELECT a.updated_at FROM annotations a WHERE a.account = v.account AND a.part = p.id
+                      UNION ALL
+                      SELECT s.updated_at FROM shared_annotations s WHERE s.ensemble = v.ensemble AND s.part = p.id
+                  ) m) AS marked_at
+           FROM visible_parts v JOIN parts p ON p.id = v.part JOIN works w ON w.id = p.work
+                LEFT JOIN instruments i ON i.id = p.instrument
+                LEFT JOIN instrument_families f ON f.id = i.family
+           WHERE w.organisation = $1 AND v.account = $2 AND (v.plays OR (v.leads AND $3))
+           ORDER BY lower(w.title), w.created_at, w.id, f.sort NULLS FIRST, i.sort, lower(i.name),
                     p.number NULLS FIRST, lower(p.label)"#,
         organisation,
         account,
         leads
     )
-    .fetch_all(db)
-    .await
 }
 
 /// Whether an account sees a part.
-pub async fn sees_part(db: impl PgExecutor<'_>, account: Uuid, leads: bool, part: Uuid) -> Result<bool> {
-    sqlx::query_scalar!(
+pub async fn sees_part(db: impl Into<At<'_>>, account: Uuid, leads: bool, part: Uuid) -> Result<bool> {
+    ask!(
+        only _,
+        db,
         r#"SELECT EXISTS (SELECT FROM notenwart.visible_parts
                           WHERE account = $1 AND part = $3 AND (plays OR (leads AND $2))) AS "sees!""#,
         account,
         leads,
         part
     )
-    .fetch_one(db)
-    .await
 }
 
 /// Whether an account sees any part of a work.
-pub async fn sees_work(db: impl PgExecutor<'_>, account: Uuid, leads: bool, work: Uuid) -> Result<bool> {
-    sqlx::query_scalar!(
+pub async fn sees_work(db: impl Into<At<'_>>, account: Uuid, leads: bool, work: Uuid) -> Result<bool> {
+    ask!(
+        only _,
+        db,
         r#"SELECT EXISTS (SELECT FROM notenwart.visible_parts
                           WHERE account = $1 AND work = $3 AND (plays OR (leads AND $2))) AS "sees!""#,
         account,
         leads,
         work
     )
-    .fetch_one(db)
-    .await
 }
 
 /// Those of the works that an ensemble plays which an account leads.
-pub async fn led_works(db: impl PgExecutor<'_>, account: Uuid, works: &[Uuid]) -> Result<Vec<Uuid>> {
-    sqlx::query_scalar!(
+pub async fn led_works(db: impl Into<At<'_>>, account: Uuid, works: &[Uuid]) -> Result<Vec<Uuid>> {
+    ask!(
+        values _,
+        db,
         "SELECT DISTINCT w.work FROM notenwart.ensemble_works w JOIN notenwart.ensemble_members m USING (ensemble)
          WHERE m.account = $1 AND m.leads AND w.work = ANY ($2)",
         account,
         works
     )
-    .fetch_all(db)
-    .await
 }
 
 /// One more part for one member of an ensemble.
@@ -307,43 +321,71 @@ pub async fn remove_groups(db: impl PgExecutor<'_>, space_groups: &[String]) -> 
 }
 
 /// Notes documents that belong into the bin – those of them nothing names any more – and returns these.
-pub async fn bin(db: impl PgExecutor<'_>, organisation: Uuid, documents: &[String]) -> Result<Vec<String>> {
-    sqlx::query_scalar!(
+pub async fn bin(db: impl Into<At<'_>>, organisation: Uuid, documents: &[String]) -> Result<Vec<String>> {
+    ask!(
+        values _,
+        db,
         "INSERT INTO notenwart.binned (organisation, document)
          SELECT DISTINCT $1::uuid, d FROM unnest($2::text[]) AS d
          WHERE NOT EXISTS (SELECT FROM notenwart.sources WHERE document = d)
            AND NOT EXISTS (SELECT FROM notenwart.parts WHERE document = d)
            AND NOT EXISTS (SELECT FROM notenwart.recordings WHERE document = d)
-         ON CONFLICT (document) DO UPDATE SET since = now(), is_there = false RETURNING document",
+         ON CONFLICT (document) DO UPDATE SET since = now(), is_there = false RETURNING document"
+        / "INSERT INTO binned (organisation, document)
+           SELECT DISTINCT $1, d.value FROM json_each($2) d
+           WHERE NOT EXISTS (SELECT FROM sources WHERE document = d.value)
+             AND NOT EXISTS (SELECT FROM parts WHERE document = d.value)
+             AND NOT EXISTS (SELECT FROM recordings WHERE document = d.value)
+           ON CONFLICT (document) DO UPDATE SET since = now(), is_there = false RETURNING document",
         organisation,
         documents
     )
-    .fetch_all(db)
-    .await
 }
 
 /// Notes that documents are in the bin.
-pub async fn are_binned(db: impl PgExecutor<'_>, documents: &[String]) -> Result<()> {
-    sqlx::query!("UPDATE notenwart.binned SET is_there = true WHERE document = ANY ($1)", documents)
-        .execute(db)
-        .await?;
+pub async fn are_binned(db: impl Into<At<'_>>, documents: &[String]) -> Result<()> {
+    ask!(
+        done,
+        db,
+        "UPDATE notenwart.binned SET is_there = true WHERE document = ANY ($1)"
+            / "UPDATE binned SET is_there = true WHERE document IN (SELECT value FROM json_each($1))",
+        documents
+    )?;
     Ok(())
 }
 
 /// Forgets that documents belong into the bin.
-pub async fn unbin(db: impl PgExecutor<'_>, documents: &[String]) -> Result<()> {
-    sqlx::query!("DELETE FROM notenwart.binned WHERE document = ANY ($1)", documents).execute(db).await?;
+pub async fn unbin(db: impl Into<At<'_>>, documents: &[String]) -> Result<()> {
+    ask!(
+        done,
+        db,
+        "DELETE FROM notenwart.binned WHERE document = ANY ($1)"
+            / "DELETE FROM binned WHERE document IN (SELECT value FROM json_each($1))",
+        documents
+    )?;
     Ok(())
 }
 
+/// The documents of an organisation nothing names any more that are not in the bin yet.
+pub async fn to_be_binned(db: impl Into<At<'_>>, organisation: Uuid) -> Result<Vec<String>> {
+    ask!(
+        values _,
+        db,
+        "SELECT document FROM notenwart.binned WHERE organisation = $1 AND NOT is_there",
+        organisation
+    )
+}
+
 /// What has been in the bin of an organisation for so many days.
-pub async fn long_binned(db: impl PgExecutor<'_>, organisation: Uuid, days: i32) -> Result<Vec<String>> {
-    sqlx::query_scalar!(
+pub async fn long_binned(db: impl Into<At<'_>>, organisation: Uuid, days: i32) -> Result<Vec<String>> {
+    ask!(
+        values _,
+        db,
         "SELECT document FROM notenwart.binned WHERE organisation = $1 AND is_there
-           AND since < now() - make_interval(days => $2)",
+           AND since < now() - make_interval(days => $2)"
+        / "SELECT document FROM binned WHERE organisation = $1 AND is_there
+             AND since < strftime('%Y-%m-%dT%H:%M:%f000Z', 'now', '-' || $2 || ' days')",
         organisation,
         days
     )
-    .fetch_all(db)
-    .await
 }

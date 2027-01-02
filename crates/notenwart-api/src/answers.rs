@@ -67,7 +67,8 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::UnknownLoan
         | Refusal::UnknownInstrument
         | Refusal::UnknownFamily
-        | Refusal::UnknownEnsemble => StatusCode::NOT_FOUND,
+        | Refusal::UnknownEnsemble
+        | Refusal::ServerOnly => StatusCode::NOT_FOUND,
         Refusal::NotSetUp
         | Refusal::SetUpAlready
         | Refusal::LastAdmin

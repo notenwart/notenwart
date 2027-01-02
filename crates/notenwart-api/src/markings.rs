@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! What is written on parts.
 
-use aktujo_server::Caller;
 use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Path, Query, State},
     response::Response,
     routing::{get, put},
 };
-use notenwart_service::Service;
+use notenwart_service::{Caller, Service};
 use serde::Deserialize;
 use utoipa::IntoParams;
 use uuid::Uuid;
@@ -16,6 +15,7 @@ use uuid::Uuid;
 use crate::{
     Body,
     answers::Answer,
+    asked::Asked,
     at,
     views::{LayerView, NewMarkings, Problem},
     works::{Download, pdf},
@@ -38,7 +38,7 @@ pub(crate) fn quick() -> Router<Service> {
     responses((status = 200, body = Vec<LayerView>), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn markings(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(part): Path<Uuid>,
 ) -> Answer<Json<Vec<LayerView>>> {
     Ok(Json(service.markings(&caller, part).await?.into_iter().map(Into::into).collect()))
@@ -51,7 +51,7 @@ pub(crate) async fn markings(
         (status = 409, body = Problem), (status = 422, body = Problem)))]
 pub(crate) async fn write(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(part): Path<Uuid>,
     body: Body<NewMarkings>,
 ) -> Answer<Json<LayerView>> {
@@ -67,7 +67,7 @@ pub(crate) async fn write(
         (status = 409, body = Problem), (status = 422, body = Problem)))]
 pub(crate) async fn write_shared(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path((part, ensemble)): Path<(Uuid, Uuid)>,
     body: Body<NewMarkings>,
 ) -> Answer<Json<LayerView>> {
@@ -103,7 +103,7 @@ pub(crate) struct Which {
         (status = 404, body = Problem), (status = 409, body = Problem)))]
 pub(crate) async fn marked(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(part): Path<Uuid>,
     Query(which): Query<Which>,
     Query(download): Query<Download>,

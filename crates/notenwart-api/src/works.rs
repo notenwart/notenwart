@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Works, their PDFs and parts.
 
-use aktujo_server::Caller;
 use axum::{
     Json, Router,
     body::{Body as RawBody, Bytes},
@@ -18,6 +17,7 @@ use uuid::Uuid;
 use crate::{
     Body,
     answers::{Answer, Refused, to_the_end},
+    asked::Asked,
     at,
     views::{
         NewPart, NewWork, PartView, PlayedPart, Problem, ProposalView, RecognitionView, SourceView, SuggestionsView,
@@ -64,7 +64,7 @@ pub(crate) struct Filter {
     responses((status = 200, body = Vec<WorkEntry>), (status = 403, body = Problem)))]
 pub(crate) async fn works(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Query(filter): Query<Filter>,
 ) -> Answer<Json<Vec<WorkEntry>>> {
     let filter = notenwart_service::Filter { text: filter.q, tag: filter.tag, limit: filter.limit };
@@ -74,7 +74,7 @@ pub(crate) async fn works(
 /// What was written about works before, the most used first: to suggest, and the tags to choose from.
 #[utoipa::path(get, path = "/notenwart/api/v1/works/suggestions", tag = "works",
     responses((status = 200, body = SuggestionsView), (status = 403, body = Problem)))]
-pub(crate) async fn suggestions(State(service): State<Service>, caller: Caller) -> Answer<Json<SuggestionsView>> {
+pub(crate) async fn suggestions(State(service): State<Service>, Asked(caller): Asked) -> Answer<Json<SuggestionsView>> {
     Ok(Json(service.suggestions(&caller).await?.into()))
 }
 
@@ -83,7 +83,7 @@ pub(crate) async fn suggestions(State(service): State<Service>, caller: Caller) 
     responses((status = 201, body = WorkView), (status = 403, body = Problem), (status = 422, body = Problem)))]
 pub(crate) async fn add_work(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     body: Body<NewWork>,
 ) -> Answer<(StatusCode, Json<WorkView>)> {
     let Json(new) = body?;
@@ -96,7 +96,7 @@ pub(crate) async fn add_work(
     responses((status = 200, body = WorkDetail), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn work(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(work): Path<Uuid>,
 ) -> Answer<Json<WorkDetail>> {
     Ok(Json(service.work(&caller, work).await?.into()))
@@ -109,7 +109,7 @@ pub(crate) async fn work(
         (status = 422, body = Problem)))]
 pub(crate) async fn change_work(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(work): Path<Uuid>,
     body: Body<NewWork>,
 ) -> Answer<Json<WorkView>> {
@@ -123,7 +123,7 @@ pub(crate) async fn change_work(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn remove_work(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(work): Path<Uuid>,
 ) -> Answer<StatusCode> {
     to_the_end(async move { service.remove_work(&caller, work).await }).await?;
@@ -146,7 +146,7 @@ pub(crate) struct Upload {
         (status = 409, body = Problem), (status = 413, body = Problem), (status = 422, body = Problem)))]
 pub(crate) async fn upload(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(work): Path<Uuid>,
     Query(file): Query<Upload>,
     request: Request,
@@ -176,7 +176,7 @@ pub(crate) async fn whole(request: Request, service: &Service) -> Answer<Bytes> 
         (status = 422, body = Problem)))]
 pub(crate) async fn recognise(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     request: Request,
 ) -> Answer<Json<RecognitionView>> {
     service.may_recognise(&caller).await?;
@@ -191,7 +191,7 @@ pub(crate) async fn recognise(
         (status = 422, body = Problem)))]
 pub(crate) async fn recognise_source(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(source): Path<Uuid>,
 ) -> Answer<Json<RecognitionView>> {
     Ok(Json(service.recognise_source(&caller, source).await?.into()))
@@ -205,7 +205,7 @@ pub(crate) async fn recognise_source(
         (status = 409, body = Problem)))]
 pub(crate) async fn proposals(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(source): Path<Uuid>,
 ) -> Answer<Json<Vec<ProposalView>>> {
     Ok(Json(service.proposals(&caller, source).await?.into_iter().map(Into::into).collect()))
@@ -217,7 +217,7 @@ pub(crate) async fn proposals(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn remove_source(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(source): Path<Uuid>,
 ) -> Answer<StatusCode> {
     to_the_end(async move { service.remove_source(&caller, source).await }).await?;
@@ -231,7 +231,7 @@ pub(crate) async fn remove_source(
         (status = 404, body = Problem)))]
 pub(crate) async fn source_file(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(source): Path<Uuid>,
     Query(download): Query<Download>,
 ) -> Answer<Response> {
@@ -253,7 +253,7 @@ pub(crate) struct Drawing {
         (status = 404, body = Problem)))]
 pub(crate) async fn source_page(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path((source, page)): Path<(Uuid, u32)>,
     Query(drawing): Query<Drawing>,
 ) -> Answer<Response> {
@@ -275,7 +275,7 @@ pub(crate) async fn source_page(
         (status = 422, body = Problem)))]
 pub(crate) async fn add_part(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(work): Path<Uuid>,
     body: Body<NewPart>,
 ) -> Answer<(StatusCode, Json<PartView>)> {
@@ -290,7 +290,7 @@ pub(crate) async fn add_part(
     responses((status = 200, body = PlayedPart), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn part(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(part): Path<Uuid>,
 ) -> Answer<Json<PlayedPart>> {
     let (part, work) = service.part(&caller, part).await?;
@@ -304,7 +304,7 @@ pub(crate) async fn part(
         (status = 422, body = Problem)))]
 pub(crate) async fn change_part(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(part): Path<Uuid>,
     body: Body<NewPart>,
 ) -> Answer<Json<PartView>> {
@@ -318,7 +318,7 @@ pub(crate) async fn change_part(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn remove_part(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(part): Path<Uuid>,
 ) -> Answer<StatusCode> {
     to_the_end(async move { service.remove_part(&caller, part).await }).await?;
@@ -332,7 +332,7 @@ pub(crate) async fn remove_part(
         (status = 404, body = Problem)))]
 pub(crate) async fn part_file(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(part): Path<Uuid>,
     Query(download): Query<Download>,
 ) -> Answer<Response> {

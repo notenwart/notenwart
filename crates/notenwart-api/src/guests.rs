@@ -4,7 +4,6 @@
 
 use std::net::IpAddr;
 
-use aktujo_server::Caller;
 use axum::{
     Extension, Json, Router,
     extract::{Path, State},
@@ -19,6 +18,7 @@ use uuid::Uuid;
 use crate::{
     Body,
     answers::Answer,
+    asked::Asked,
     at,
     views::{GuestLinkView, GuestView, NewGuestLink, NewGuestLinkView, Problem},
     works::{Download, pdf},
@@ -45,7 +45,7 @@ pub(crate) fn transfers() -> Router<Service> {
         (status = 404, body = Problem)))]
 pub(crate) async fn guest_links(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
 ) -> Answer<Json<Vec<GuestLinkView>>> {
     Ok(Json(service.guest_links(&caller, ensemble).await?.into_iter().map(Into::into).collect()))
@@ -58,7 +58,7 @@ pub(crate) async fn guest_links(
         (status = 422, body = Problem)))]
 pub(crate) async fn add_guest_link(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(ensemble): Path<Uuid>,
     body: Body<NewGuestLink>,
 ) -> Answer<(StatusCode, Json<NewGuestLinkView>)> {
@@ -72,7 +72,7 @@ pub(crate) async fn add_guest_link(
     responses((status = 204), (status = 403, body = Problem), (status = 404, body = Problem)))]
 pub(crate) async fn revoke_guest_link(
     State(service): State<Service>,
-    caller: Caller,
+    Asked(caller): Asked,
     Path(link): Path<Uuid>,
 ) -> Answer<StatusCode> {
     service.revoke_guest_link(&caller, link).await?;
