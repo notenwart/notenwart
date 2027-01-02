@@ -535,7 +535,7 @@ async fn a_server_that_loses_the_database_ends_with_an_error() {
 
     let told = CancellationToken::new();
     let (server, app) = start(&told).await;
-    let taken = "UPDATE aktujo_process SET holder = gen_random_uuid()";
+    let taken = "UPDATE kernoid.aktujo_process SET holder = gen_random_uuid()";
     assert!(sqlx::query(taken).execute(&mut place.database().await).await.unwrap().rows_affected() > 0);
     let served = tokio::time::timeout(Duration::from_secs(60), notenwart::serve(server, app, &told));
     assert!(served.await.expect("it notices").is_err());
