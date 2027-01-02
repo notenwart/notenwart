@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # A release, from a tag `vX.Y.Z` on a commit of main. The checks do not run again: the commit passed main's run of
-# ci.yml. `candidate` waits for that run and checks versions and changelog (scripts/release-check.sh), `image` builds the
-# container image and tries it (image.yml). Then `approve` waits for a maintainer, once for everything that follows – the
-# environment `release`, the only one with reviewers. After it `crates` publishes on crates.io, `ghcr` the image that
-# was tried on ghcr.io, and last `announce` makes the release on GitHub from the changelog. The environment `crates-io`
-# is what crates.io's trusted publishing names, together with this file; it admits only tags `v*` and asks nobody. Only
-# this workflow may publish: ci.yml has no `id-token`.
+# ci.yml. `candidate` waits for that run and checks versions and changelog (scripts/release-check.sh), `image` builds
+# the container image and tries it (image.yml), `programs` the program for each platform (binaries.yml). Then
+# `approve` waits for a maintainer, once for everything that follows – the environment `release`, the only one with
+# reviewers. After it `crates` publishes on crates.io, `ghcr` the image that was tried on ghcr.io, and last `announce`
+# makes the release on GitHub from the changelog, with the programs and a signed statement where they come from. The
+# environment `crates-io` is what crates.io's trusted publishing names, together with this file; it admits only tags
+# `v*` and asks nobody. Only this workflow may publish: ci.yml has no `id-token`.
 # Actions are pinned by commit, with the version as a comment.
 name: Release
 
@@ -78,9 +79,16 @@ jobs:
     with:
       keep: true
 
+  # The same for the programs. A tag cannot be moved: start binaries.yml by hand on main before tagging.
+  programs:
+    needs: candidate
+    uses: ./.github/workflows/binaries.yml
+    secrets:
+      RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+
   # The one approval of a release, before anything carries its version in public.
   approve:
-    needs: [candidate, image]
+    needs: [candidate, image, programs]
     runs-on: ubuntu-latest
     environment: release
     permissions: {}
@@ -173,14 +181,35 @@ jobs:
           docker buildx imagetools create "${tags[@]}" "$IMAGE:$version-amd64" "$IMAGE:$version-arm64"
           docker buildx imagetools inspect "$IMAGE:$version"
 
-  # The release on GitHub, last: the changelog's section of the version. A pre-release before 1.0.
+  # The release on GitHub, last: the changelog's section of the version and the programs. A pre-release before 1.0.
   announce:
-    needs: [crates, ghcr]
+    needs: [crates, ghcr, programs]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write # the statement's signature
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: programs-*
+          merge-multiple: true
+          path: programs
+      # notenwart's app starts only these files: none may be missing or be another than was built.
+      - name: The programs of this release, as their checksums say
+        run: |
+          cd programs
+          for file in aarch64-apple-darwin.tar.gz aarch64-unknown-linux-gnu.tar.gz x86_64-pc-windows-msvc.zip \
+              x86_64-unknown-linux-gnu.tar.gz; do
+            sha256sum --check --strict "notenwart-${GITHUB_REF_NAME#v}-$file.sha256"
+          done
+      # Who built them, from which commit, in which workflow: `gh attestation verify <file> --repo notenwart/notenwart`.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            programs/*.tar.gz
+            programs/*.zip
       - name: The changelog's section as a release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -189,4 +218,4 @@ jobs:
           scripts/release-notes.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
           case "$GITHUB_REF_NAME" in v0.*|*-*) set -- --prerelease ;; *) set -- ;; esac
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "notenwart ${GITHUB_REF_NAME#v}" \
-            --notes-file "$RUNNER_TEMP/notes.md" "$@"
+            --notes-file "$RUNNER_TEMP/notes.md" "$@" programs/*

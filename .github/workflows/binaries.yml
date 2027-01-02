@@ -1,0 +1,178 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The program for each platform, with the web app in it, packed with the licences and with a checksum: for `notenwart local`
+# on somebody's own computer, and for notenwart's app, which fetches and starts it. The platforms are falkOSS's
+# (starterpack, docs/practices.md). Called by release.yml, or started by hand to try the builds before a release: it
+# publishes nothing, the packages are artifacts of the run. The container image is image.yml's. OPEN: signing and
+# notarising for macOS and Windows. Actions are pinned by commit, with the version as a comment.
+name: Binaries
+
+on:
+  workflow_call:
+    secrets:
+      RUNNERS_TOKEN:
+        description: Reads which Macs of our own are online; without it, GitHub's build for macOS.
+        required: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # The queries are checked against the committed .sqlx data, not a live database.
+  SQLX_OFFLINE: "true"
+
+jobs:
+  # Which Mac builds the program for macOS: the organisation's own if it is online, else GitHub's.
+  mac:
+    uses: falkoss/starterpack/.github/workflows/macos-runner.yml@ecd773ca4e2203c50e1a99ce29de24acbc12ec79
+    secrets:
+      RUNNERS_TOKEN: ${{ secrets.RUNNERS_TOKEN }}
+
+  programs:
+    needs: mac
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04 # not latest: its C library is newer than that of the systems the program is for
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+          - target: aarch64-apple-darwin
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+    runs-on: ${{ matrix.runner || fromJSON(needs.mac.outputs.runner) }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      # Files as they are in the repository: the queries are found by their text.
+      - if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # OpenSSL (vendored, for SQLCipher) is configured with Perl: on Windows the native Strawberry Perl, not Git's.
+      - if: runner.os == 'Windows'
+        run: |
+          [ -x C:/Strawberry/perl/bin/perl.exe ] || choco install strawberryperl --no-progress -y
+          echo "OPENSSL_SRC_PERL=C:/Strawberry/perl/bin/perl.exe" >> "$GITHUB_ENV"
+      # pnpm/action-setup needs npm, which only GitHub's runners bring.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: runner.environment == 'self-hosted'
+        with:
+          node-version: 26
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm # not ~/setup-pnpm, which all runners of one Mac share
+          package_json_file: web/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Web app
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - uses: falkoss/starterpack/.github/actions/rustup@ecd773ca4e2203c50e1a99ce29de24acbc12ec79 # where a Mac of our own has none
+      - name: Rust toolchain from rust-toolchain.toml
+        run: rustup toolchain install && rustup target add "$TARGET"
+      # Compilers write the paths of source files into a program, OpenSSL where it was built, and the home directory of a
+      # Mac of our own names a person: the crates and the build lie outside of it, the checkout gets another name. Not with
+      # CFLAGS: OpenSSL writes those into the program, too. Stripped is below, by Apple's tool: Rust's own may not find
+      # its library on a Mac, and then only warns.
+      - name: No home directory in the program
+        if: runner.os == 'macOS'
+        run: |
+          outside=$(mktemp -d /private/tmp/notenwart-build.XXXXXX)
+          {
+            echo "OUTSIDE=$outside"
+            echo "CARGO_HOME=$outside/cargo"
+            echo "CARGO_TARGET_DIR=$outside/target"
+            echo "CARGO_PROFILE_RELEASE_STRIP=none"
+            echo "RUSTFLAGS=--remap-path-prefix=$HOME=/home"
+          } >> "$GITHUB_ENV"
+      # Microsoft's C++ runtime is not on every Windows: with it in the program nobody has to install it.
+      - name: The C runtime in the program
+        if: runner.os == 'Windows'
+        run: echo "RUSTFLAGS=-C target-feature=+crt-static" >> "$GITHUB_ENV"
+      - name: Program
+        run: |
+          cargo build --release --locked -p notenwart --target "$TARGET"
+          exe=; [ "$RUNNER_OS" = Windows ] && exe=.exe
+          echo "PROGRAM=${CARGO_TARGET_DIR:-target}/$TARGET/release/notenwart$exe" >> "$GITHUB_ENV"
+      # A fifth smaller without the names of its functions; on Windows they are in a file of their own. macOS starts only
+      # what is signed, at least by nobody (`-`), and stripping changes the program.
+      - name: Strip
+        if: runner.os != 'Windows'
+        run: |
+          strip "$PROGRAM"
+          if [ "$RUNNER_OS" = macOS ]; then
+            codesign --force --sign - --identifier app.notenwart "$PROGRAM"
+            codesign --verify --strict "$PROGRAM"
+          fi
+      - name: It runs on Debian 13 and Ubuntu 24.04
+        if: runner.os == 'Linux'
+        run: |
+          # What it needs of the C library is there: a newer runner would ask for more.
+          needs=$(grep -aoE 'GLIBC_2\.[0-9]+' "$PROGRAM" | sort -Vu | tail -1)
+          [ "$(printf '%s\n' "$needs" GLIBC_2.39 | sort -V | tail -1)" = GLIBC_2.39 ] \
+            || { echo "::error::the program needs $needs"; exit 1; }
+      - name: It needs no C runtime to be installed
+        if: runner.os == 'Windows'
+        run: |
+          if grep -qaiE '(vcruntime|msvcp)[0-9_]+\.dll' "$PROGRAM"; then
+            echo "::error::the program needs Microsoft's C++ runtime"; exit 1
+          fi
+      - name: No home directory is left in it
+        if: runner.os == 'macOS'
+        run: |
+          if LC_ALL=C grep -qaF "$HOME" "$PROGRAM"; then echo "::error::the program names the home directory"; exit 1; fi
+          # The account by itself, as a word; GitHub's is called `runner`, which says nothing and is in many programs.
+          account=$(id -un)
+          if [ "$account" != runner ] && LC_ALL=C grep -qawF "$account" "$PROGRAM"; then
+            echo "::error::the program names the account"; exit 1
+          fi
+      - name: It works as a library on this computer
+        run: |
+          python=python3; "$python" -c "" 2> /dev/null || python=python
+          "$python" scripts/local-check.py "$PROGRAM"
+      - name: Pack, with the licences and a checksum
+        run: |
+          version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          [ -n "$version" ] || { echo "::error::Cargo.toml names no version"; exit 1; }
+          name="notenwart-$version-$TARGET"
+          mkdir "$name" out
+          cp -R "$PROGRAM" LICENSE LICENSES README.md "$name/"
+          # Those of what others made, as the program prints them: its own and the web app's.
+          "$PROGRAM" licenses > "$name/licenses.txt"
+          for work in tokio svelte OpenSSL "pdf.js (in hayro)"; do
+            tr -d '\r' < "$name/licenses.txt" | grep -Fx "$work" > /dev/null || { echo "::error::no licence of $work"; exit 1; }
+          done
+          if [ "$RUNNER_OS" = Windows ]; then
+            archive="$name.zip"
+            7z a -tzip "out/$archive" "$name" > /dev/null
+          else
+            archive="$name.tar.gz"
+            # An archive names the owner of its files, and on a Mac of our own that is a person.
+            owner=(--owner=0 --group=0 --numeric-owner)
+            if [ "$RUNNER_OS" = macOS ]; then
+              owner=(--uid 0 --gid 0 --uname "" --gname "" --no-mac-metadata --no-xattrs)
+            fi
+            tar "${owner[@]}" -czf "out/$archive" "$name"
+          fi
+          cd out
+          if command -v sha256sum > /dev/null; then sha256sum --text "$archive"; else shasum -a 256 "$archive"; fi > "$archive.sha256"
+          cat "$archive.sha256"; ls -l
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: programs-${{ matrix.target }}
+          path: out/*
+          # Longer than it may take until a release is approved.
+          retention-days: 30
+          if-no-files-found: error
+      # A Mac of our own keeps what a job leaves.
+      - if: always() && runner.os == 'macOS' && env.OUTSIDE != ''
+        run: rm -rf "$OUTSIDE"

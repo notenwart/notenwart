@@ -2,8 +2,8 @@
 # The licences of what others made, for each program notenwart gives out: what it is built of, and the file its texts go to.
 # scripts/licenses.py – kernoid's, copied as it is – reads this and explains it; CI compares each file with `--check`.
 
-# The systems the program is for: the image is Linux, developers run it on macOS.
-targets = ["aarch64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-unknown-linux-gnu"]
+# The systems the program is for (.github/workflows/binaries.yml).
+targets = ["aarch64-apple-darwin", "aarch64-unknown-linux-gnu", "x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"]
 # The licences of the repository's own crates; another one is an error.
 ours = ["AGPL-3.0-or-later"]
 
