@@ -3,7 +3,7 @@
 
 mod common;
 
-use std::time::Duration;
+use std::{collections::BTreeMap, time::Duration};
 
 use aktujo_server::Program;
 use aktujo_service::Reader;
@@ -316,13 +316,13 @@ async fn members_do_not_learn_who_else_is_there() {
     let (status, members) = get(&inside(other, "members"), &cem).await;
     assert_eq!(status, StatusCode::OK, "{members}");
 
-    // Pictures: everyone their own, and only those who may know the others theirs.
+    // Pictures: everyone their own, and only those notenwart shows the others to theirs. Lea leads no ensemble.
     let png = b"\x89PNG\r\n\x1a\n not much of a picture";
     for token in [&ada, &lea, &cem] {
         assert_eq!(running.put_bytes("/v1/account/avatar", token, png).await, StatusCode::NO_CONTENT);
     }
     let ids = [running.account("ada@one.example").await, running.account("cem@one.example").await];
-    for (token, listed, seen) in [(&lea, 3, [true, true]), (&cem, 1, [false, true])] {
+    for (token, listed, seen) in [(&ada, 3, [true, true]), (&lea, 1, [false, false]), (&cem, 1, [false, true])] {
         let (status, list) = get("/v1/avatars", token).await;
         assert_eq!((status, list.as_array().unwrap().len()), (StatusCode::OK, listed), "{list}");
         for (id, seen) in ids.iter().zip(seen) {
@@ -339,6 +339,92 @@ async fn members_do_not_learn_who_else_is_there() {
     assert_eq!(running.api("DELETE", &gone, &ada, Value::Null).await.0, StatusCode::NO_CONTENT);
     assert_eq!(get("/v1/avatars", &cem).await.1.as_array().unwrap().len(), 1);
     assert_eq!(get(&inside(&space, "members"), &cem).await.0, StatusCode::FORBIDDEN);
+    running.server.stop().await.unwrap();
+    place.remove().await;
+}
+
+/// Who leads an ensemble sees in notenwart who is in it, by name, and nobody else with a picture; kernoid, asked past
+/// notenwart, tells them no more. The staff sees everyone in the library.
+#[tokio::test(flavor = "multi_thread")]
+async fn pictures_are_of_those_notenwart_shows() {
+    let Some(place) = Place::new().await else { return };
+    let running = place.server().await;
+    let ada = running.with_library().await;
+    let png = b"\x89PNG\r\n\x1a\n not much of a picture";
+    let mut tokens = BTreeMap::from([("ada", ada.clone())]);
+    let roles = [("lib", "library"), ("lea", "leader"), ("max", "leader"), ("cem", "member"), ("dan", "member")];
+    for (name, role) in roles {
+        tokens.insert(name, running.person(&ada, &format!("{name}@one.example"), role).await);
+    }
+    let mut ids = BTreeMap::new();
+    for (name, token) in &tokens {
+        assert_eq!(running.put_bytes("/v1/account/avatar", token, png).await, StatusCode::NO_CONTENT);
+        ids.insert(*name, running.account(&format!("{name}@one.example")).await.to_string());
+    }
+    // Lea leads the choir with Cem in it, and plays in the band, which Max leads, beside Dan.
+    let choir = running.add("/ensembles", &ada, json!({"name": "Choir"})).await;
+    let band = running.add("/ensembles", &ada, json!({"name": "Band"})).await;
+    let seats = [
+        (&choir, "lea", true),
+        (&choir, "cem", false),
+        (&band, "max", true),
+        (&band, "lea", false),
+        (&band, "dan", false),
+    ];
+    for (ensemble, name, leads) in seats {
+        let seat = format!("/ensembles/{ensemble}/members/{}", ids[name]);
+        let (status, answer) = running.api("PUT", &seat, &ada, json!({"leads": leads, "plays": []})).await;
+        assert!(status.is_success(), "{answer}");
+    }
+
+    let shown = async |name: &str| {
+        let (status, list) = running.send("GET", "/v1/avatars", &tokens[name], Value::Null).await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        let list = list.as_array().unwrap().clone();
+        let listed = |id: &String| list.iter().find(|picture| picture["account"] == json!(id));
+        let mut shown = Vec::new();
+        for (other, id) in &ids {
+            let (status, _) = running.send("GET", &format!("/v1/avatars/{id}"), &tokens[name], Value::Null).await;
+            assert_eq!(status == StatusCode::OK, listed(id).is_some(), "{other} to {name}: listed as well as given");
+            if let Some(picture) = listed(id) {
+                let has_address = picture.to_string().contains("@one.example");
+                shown.push(format!("{other}{}", if has_address { "@" } else { "" }));
+            }
+        }
+        shown.join(" ")
+    };
+    // With an @ where the address is told, too.
+    let mut all = BTreeMap::new();
+    for name in tokens.keys() {
+        all.insert(*name, shown(name).await);
+    }
+    let everyone = "ada@ cem@ dan@ lea@ lib@ max@";
+    let wanted = [
+        ("ada", everyone),
+        ("cem", "cem@"),
+        ("dan", "dan@"),
+        ("lea", "cem lea@"),
+        ("lib", everyone),
+        ("max", "dan lea max@"),
+    ];
+    assert_eq!(all, wanted.map(|(name, shown)| (name, shown.to_owned())).into());
+
+    // As notenwart's own pages have it.
+    refused(&running.api("GET", "/people", &tokens["lea"], Value::Null).await, StatusCode::FORBIDDEN, "needs_staff");
+    let (_, seen) = running.api("GET", &format!("/ensembles/{choir}"), &tokens["lea"], Value::Null).await;
+    assert_eq!(seen["members"].as_array().unwrap().len(), 2, "{seen}");
+    assert!(seen["members"].as_array().unwrap().iter().all(|member| member.get("address").is_none()), "{seen}");
+    let (_, seen) = running.api("GET", &format!("/ensembles/{band}"), &tokens["lea"], Value::Null).await;
+    assert_eq!(seen["members"].as_array().unwrap().len(), 1, "{seen}");
+
+    // At once: who leaves the ensemble, and who leaves the library.
+    let gone = format!("/ensembles/{choir}/members/{}", ids["cem"]);
+    assert_eq!(running.api("DELETE", &gone, &ada, Value::Null).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(shown("lea").await, "lea@");
+    let gone = format!("/people/{}", ids["dan"]);
+    assert_eq!(running.api("DELETE", &gone, &ada, Value::Null).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(shown("lib").await, "ada@ cem@ lea@ lib@ max@");
+    assert_eq!(shown("max").await, "lea max@");
     running.server.stop().await.unwrap();
     place.remove().await;
 }
@@ -505,7 +591,7 @@ async fn logos_are_for_those_who_belong_there() {
     }
     let pictures =
         async |token: &str| running.send("GET", "/v1/avatars", token, Value::Null).await.1.as_array().unwrap().len();
-    assert_eq!((pictures(&ada).await, pictures(&lea).await, pictures(&cem).await), (3, 3, 1));
+    assert_eq!((pictures(&ada).await, pictures(&lea).await, pictures(&cem).await), (3, 1, 1));
     let off = json!({"pictures": false});
     refused(&running.api("PATCH", "/library", &lib, off.clone()).await, StatusCode::FORBIDDEN, "needs_admin");
     assert_eq!(running.api("PATCH", "/library", &ada, off).await.0, StatusCode::NO_CONTENT);

@@ -92,8 +92,8 @@ The role is one per organisation; *leading* is per ensemble and needs the role `
 is a member: pupils are often minors. aktujo tells everyone in a space who else is, and kernoid everyone in an organisation who
 has a picture, with their addresses. So notenwart stands before both (`gate.rs`): in the library a member reads the
 documents they are shown and nothing else, not the members, groups or settings, and links no device of their own; of the
-pictures they get their own. Others' pictures go to whoever can lead, and to nobody where the library shows none. A picture
-is the account's, chosen at `/app/`; notenwart keeps none.
+pictures they get their own. Others' pictures go to the staff and, without addresses, to whoever leads an ensemble they are
+in; to nobody where the library shows none. A picture is the account's, chosen at `/app/`; notenwart keeps none.
 
 New documents belong to the space and are shown to the group **staff** – everyone with the role `admin` or `library` –, so
 that nothing is shown to all by accident, whichever interface it comes through.

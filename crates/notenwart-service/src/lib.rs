@@ -30,14 +30,14 @@ mod sharing;
 mod system;
 mod works;
 
-use std::sync::Arc;
+use std::{collections::HashSet, sync::Arc};
 
 use aktujo_server::{Account, Organisations, Server};
 use aktujo_service::{Reader, SpaceId, StreamId};
 use kernoid_accounts::Identity;
 use kernoid_platform::{jobs::Queue, limits::Limits};
 use notenwart_core::{Language, Role, import::name};
-use notenwart_store::{Db, PgPool, libraries};
+use notenwart_store::{Db, PgPool, ensembles as seats, libraries};
 use tokio::sync::{Mutex, Semaphore};
 use uuid::Uuid;
 
@@ -152,12 +152,24 @@ pub struct Known {
     pub account: String,
     /// Whether they may know who else is there: whoever can lead has to.
     pub others: bool,
-    /// Whether the pictures the others chose for their accounts are shown to them.
-    pub pictures: bool,
+    /// The accounts whose pictures they are shown besides their own; none: as kernoid has it.
+    pictures: Option<HashSet<String>>,
+    /// Whether they are told the others' addresses.
+    pub addresses: bool,
     library: Option<SpaceId>,
 }
 
 impl Known {
+    /// Whether all pictures are shown to them that kernoid shows.
+    pub fn every_picture(&self) -> bool {
+        self.pictures.is_none()
+    }
+
+    /// Whether the picture of an account is shown to them.
+    pub fn picture(&self, account: &str) -> bool {
+        account == self.account || self.pictures.as_ref().is_none_or(|shown| shown.contains(account))
+    }
+
     /// Whether a space, as it is written in a path, is the library. What is not understood is taken for it.
     pub fn is_library(&self, space: &str) -> bool {
         self.library.is_some() && space.parse::<SpaceId>().map_or(true, |space| Some(&space) == self.library.as_ref())
@@ -265,17 +277,36 @@ impl Service {
         let library = match self.here(caller).await {
             Ok(here) => {
                 let others = here.role.can_lead();
-                return Ok(Known { account, others, pictures: others && here.pictures, library: Some(here.space) });
+                let pictures = if here.pictures { self.shown(&here).await? } else { HashSet::new() };
+                let addresses = here.role.is_staff();
+                return Ok(Known { account, others, pictures: Some(pictures), addresses, library: Some(here.space) });
             }
             // As kernoid and aktujo have it.
             Err(Error::Refused(Refusal::NotSetUp)) => {
-                return Ok(Known { account, others: true, pictures: true, library: None });
+                return Ok(Known { account, others: true, pictures: None, addresses: true, library: None });
             }
             Err(Error::Refused(Refusal::NotInLibrary)) => libraries::find(&self.db, uuid(caller.place.name())?),
             Err(error) => return Err(error),
         };
         let library = library.await?.ok_or(Refusal::NotSetUp)?;
-        Ok(Known { account, others: false, pictures: false, library: Some(parsed(&library.space)?) })
+        let library = Some(parsed(&library.space)?);
+        Ok(Known { account, others: false, pictures: Some(HashSet::new()), addresses: false, library })
+    }
+
+    /// The accounts notenwart shows to whoever asks: everyone in the library to the staff, to whoever leads an ensemble
+    /// those in it.
+    async fn shown(&self, here: &Here) -> Result<HashSet<String>> {
+        if here.role.is_staff() {
+            return Ok(self.roles(here).await?.into_keys().map(|account| account.to_string()).collect());
+        }
+        if !here.role.can_lead() {
+            return Ok(HashSet::new());
+        }
+        let all = seats::list(&self.db, here.id, uuid(&here.caller.account.id)?, None).await?;
+        let led: HashSet<Uuid> =
+            all.into_iter().filter(|ensemble| ensemble.leads).map(|ensemble| ensemble.id).collect();
+        let all = seats::memberships(&self.db, here.id).await?.into_iter();
+        Ok(all.filter(|seat| led.contains(&seat.ensemble)).map(|seat| seat.account.to_string()).collect())
     }
 
     /// Has the space show everything to whom it is for, after a change of members, works, parts or instruments. What

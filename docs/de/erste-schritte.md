@@ -28,7 +28,7 @@ Dein Name, oben rechts oder auf schmalen Bildschirmen im Menü, öffnet dein Kon
 - wählen, welche [Hinweise](#hinweise) du bekommst und wie,
 - unter *Datenschutz* eine Kopie von allem bekommen, was über dich gespeichert ist, oder die Löschung verlangen.
 
-Dein Bild sehen nur Leitungen und die Notenverwaltung, und nur, wenn deine Einrichtung Bilder zeigen will.
+Dein Bild sehen nur die Leitungen deiner Ensembles und die Notenverwaltung, und nur, wenn deine Einrichtung Bilder zeigen will.
 
 **Passwort vergessen?** Wer die Konten deiner Einrichtung verwaltet, gibt dir einen neuen Link.
 

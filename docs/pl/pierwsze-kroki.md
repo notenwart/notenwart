@@ -28,7 +28,7 @@ Kliknięcie Twojej nazwy w prawym górnym rogu (lub w menu na wąskim ekranie) o
 - wybrać, jakie [powiadomienia](#powiadomienia) chcesz otrzymywać i w jaki sposób,
 - w sekcji *Prywatność* pobrać kopię wszystkich przechowywanych o Tobie danych albo poprosić o ich usunięcie.
 
-Twoje zdjęcie widzą wyłącznie prowadzący i bibliotekarze – i tylko wtedy, gdy organizacja włączyła wyświetlanie zdjęć.
+Twoje zdjęcie widzą wyłącznie prowadzący Twoje zespoły i bibliotekarze – i tylko wtedy, gdy organizacja włączyła wyświetlanie zdjęć.
 
 **Nie pamiętasz hasła?** Osoba zarządzająca kontami w Twojej organizacji wygeneruje dla Ciebie nowy link.
 

@@ -77,13 +77,13 @@ impl Gate {
         (StatusCode::FORBIDDEN, Json(json!({ "error": why }))).into_response()
     }
 
-    /// The list of pictures, down to one's own for whoever is not shown the others'.
+    /// The list of pictures, down to one's own and those of whom notenwart shows; addresses go to the staff alone.
     async fn pictures(&self, mut request: Request, next: Next) -> Response {
         let known = match self.known(asking(&request)).await {
             Ok(known) => known,
             Err(refused) => return refused,
         };
-        if known.pictures {
+        if known.every_picture() {
             return next.run(request).await;
         }
         // It is read here: as it is, not packed.
@@ -94,7 +94,12 @@ impl Gate {
         }
         let Ok(list) = to_bytes(answer.into_body(), LIST).await else { return failed(&"the list of pictures") };
         let Ok(mut list) = serde_json::from_slice::<Vec<Value>>(&list) else { return failed(&"the list of pictures") };
-        list.retain(|picture| picture["account"].as_str() == Some(&known.account));
+        list.retain(|picture| picture["account"].as_str().is_some_and(|account| known.picture(account)));
+        for picture in &mut list {
+            if !known.addresses && picture["account"].as_str() != Some(&known.account) {
+                picture["addresses"] = json!([]);
+            }
+        }
         Json(list).into_response()
     }
 
@@ -103,7 +108,7 @@ impl Gate {
             Ok(known) => known,
             Err(refused) => return refused,
         };
-        if known.pictures || account == known.account {
+        if known.picture(account) {
             return next.run(request).await;
         }
         // As if there were none.

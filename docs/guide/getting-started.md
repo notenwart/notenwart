@@ -27,7 +27,7 @@ Your name, at the top right or in the menu of a narrow screen, opens your accoun
 - choose which [notices](#notices) you get, and how,
 - get a copy of everything stored about you, or ask for it to be deleted, under *Privacy*.
 
-Your picture is shown to leaders and the library staff only, and only if your organisation wants pictures.
+Your picture is shown to the leaders of your ensembles and the library staff only, and only if your organisation wants pictures.
 
 **Forgotten your password?** Whoever manages the accounts of your organisation gives you a new link.
 
