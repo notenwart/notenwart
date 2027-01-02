@@ -4023,11 +4023,13 @@ name = "notenwart-store"
 version = "0.2.2"
 dependencies = [
  "kernoid-config",
+ "kernoid-spaces",
  "kernoid-store",
  "notenwart-core",
  "serde_json",
  "sqlx",
  "thiserror",
+ "tokio",
  "uuid",
 ]
 

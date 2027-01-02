@@ -16,6 +16,7 @@ pub mod privacy;
 pub mod programmes;
 pub mod recordings;
 pub mod sharing;
+pub mod sqlite;
 pub mod works;
 
 use kernoid_config::Database;
@@ -38,6 +39,10 @@ pub enum StoreError {
     Migrate(#[from] MigrateError),
     #[error(transparent)]
     Database(#[from] Error),
+    #[error("SQLite did not start: {0}")]
+    Sqlite(String),
+    #[error("this build cannot encrypt its tables: SQLCipher is missing")]
+    NotEncrypted,
 }
 
 /// Brings the tables up to date as the owner of the database (`migrate_url`, else `url`), lets the role the server works

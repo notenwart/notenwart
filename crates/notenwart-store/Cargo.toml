@@ -12,16 +12,20 @@ readme = "README.md"
 keywords = ["notenwart", "sheet-music", "postgresql"]
 categories = ["database"]
 # The queries are checked against .sqlx/ where there is no database.
-include = ["src/**/*.rs", "migrations/*.sql", ".sqlx/*.json", "README.md", "LICENSE"]
+include = ["src/**/*.rs", "migrations/*.sql", "migrations-sqlite/*.sql", ".sqlx/*.json", "README.md", "LICENSE"]
 
 [dependencies]
 kernoid-config.workspace = true
+kernoid-spaces.workspace = true
 kernoid-store.workspace = true
 notenwart-core.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
 thiserror.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
 
 [lints]
 workspace = true
