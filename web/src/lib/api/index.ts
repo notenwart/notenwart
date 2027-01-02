@@ -95,12 +95,19 @@ export type Suggestions = Schemas['SuggestionsView'];
 export type Source = Schemas['SourceView'];
 export type Part = Schemas['PartView'];
 export type PlayedPart = Schemas['PlayedPart'];
+export type LibraryImport = Schemas['LibraryImport'];
 export type Recognition = Schemas['RecognitionView'];
 export type Proposal = Schemas['ProposalView'];
 
 /** What the server refuses, by its code. */
 export const refusals: Record<string, string> = {
 	server_only: 'This is for a library with other people, on a server.',
+	not_empty: 'There are works or ensembles here already. A library is imported into an empty one.',
+	no_library: 'This is no library that notenwart exported, or it is damaged.',
+	other_format: 'The file is from another version of notenwart. Use the same version at both places.',
+	here_already: 'This library is at this server already.',
+	files_missing: 'Not all files have arrived. Try again.',
+	damaged: 'A file in the library is damaged.',
 	step: 'This step is recognised by itself.',
 	unknown_guest_link: 'There is no such link any more.',
 	guest_parts: 'A link has 1 to 200 parts of works the ensemble plays, and ends within a year.',

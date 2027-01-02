@@ -18,6 +18,7 @@ mod library;
 mod loans;
 mod logos;
 mod markings;
+mod moving;
 mod notices;
 mod people;
 mod pictures;
@@ -52,6 +53,7 @@ pub use holder::Music;
 pub use import::Imported;
 pub use library::{LibraryView, Status};
 pub use markings::Layer;
+pub use moving::{Moved, MovedIn, MovedOut};
 pub use notenwart_core as core;
 pub use notenwart_core::programmes::{Details as ConcertDetails, Entry};
 pub use notenwart_store::{

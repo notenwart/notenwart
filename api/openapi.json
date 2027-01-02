@@ -1898,6 +1898,168 @@
         }
       }
     },
+    "/notenwart/api/v1/library/files/{sha256}": {
+      "put": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Takes a file of a library before it is read in: the body is the file. Without the library it goes into the bin.",
+        "operationId": "add_library_file",
+        "parameters": [
+          {
+            "name": "sha256",
+            "in": "path",
+            "description": "the SHA-256 of the file in hexadecimal",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Its `name` in `notenwart.json`.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "part",
+            "in": "query",
+            "description": "Its `part` there.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "at most `largest_upload` of the status",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/library/import": {
+      "post": {
+        "tags": [
+          "library"
+        ],
+        "summary": "Reads a library in that was taken out elsewhere, for an admin of one without works and ensembles: the body is its\n`notenwart.json`. Everything or nothing. Whoever asks becomes the person it was of; the instruments take the place of\nthose there. The same library is read in once at a server.",
+        "operationId": "import_library",
+        "parameters": [
+          {
+            "name": "trial",
+            "in": "query",
+            "description": "Whether to say only what would be done.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "`notenwart.json`, as it was in the ZIP",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryImport"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notenwart/api/v1/library/logo": {
       "get": {
         "tags": [
@@ -2179,6 +2341,40 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LinkView"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notenwart/api/v1/local/export": {
+      "get": {
+        "tags": [
+          "local"
+        ],
+        "summary": "The library as a ZIP that is not encrypted, to be read in elsewhere or kept as a copy: `notenwart.json` and the files it\nnames.",
+        "operationId": "export_library",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
                 }
               }
             }
@@ -5647,6 +5843,57 @@
             ],
             "format": "date-time",
             "description": "Null as long as nobody wrote anything."
+          }
+        }
+      },
+      "LibraryImport": {
+        "type": "object",
+        "description": "What reading a library in did, or would do.",
+        "required": [
+          "done",
+          "works",
+          "parts",
+          "recordings",
+          "ensembles",
+          "programmes",
+          "loans",
+          "missing"
+        ],
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "description": "Whether it was done: not on a trial."
+          },
+          "ensembles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "loans": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The files that are not here yet, by their SHA-256 in hexadecimal: they come first."
+          },
+          "parts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "programmes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recordings": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "works": {
+            "type": "integer",
+            "minimum": 0
           }
         }
       },

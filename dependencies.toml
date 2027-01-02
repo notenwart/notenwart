@@ -5,6 +5,7 @@
 
 [cargo]
 axum = "routing and extractors over hyper: the HTTP server, beyond 2000 lines"
+futures-util = "a stream from a channel, as axum takes it for an answer that is still being written; axum brings it along anyway"
 http-body-util = "bodies as axum and hyper have them; axum brings it along anyway"
 jiff = "the spans of time kernoid's limits are told in, and times where one is; kernoid brings it along anyway"
 lopdf = "reads and writes PDF files: page counts, splitting into parts, drawing on pages; beyond 2000 lines"

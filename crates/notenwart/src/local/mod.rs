@@ -182,9 +182,10 @@ impl Local {
         }
         let told = CancellationToken::new();
         let tidying = tokio::spawn(tidy(service.clone(), caller.clone(), told.clone()));
+        let own = notenwart_api::on_device(service.clone());
         let (quick, transfers) = notenwart_api::routes(service);
         let access = Access::new(caller, secret);
-        let app = quick.merge(transfers).merge(notenwart_web::routes());
+        let app = quick.merge(transfers).merge(own).merge(notenwart_web::routes());
         let app = app.route("/", get(async || Redirect::temporary(notenwart_web::PATH)));
         let app = aktujo_api::guarded(access.before(app));
         Ok(Self { access, app, db: db.clone(), workspace, device, told, tidying, _folder: folder.clone() })

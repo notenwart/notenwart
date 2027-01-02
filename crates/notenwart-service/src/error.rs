@@ -160,6 +160,18 @@ pub enum Refusal {
     NotPdf(String),
     #[error("there is nobody else here: this takes notenwart on a server")]
     ServerOnly,
+    #[error("a library is read into one without works and ensembles")]
+    NotEmpty,
+    #[error("this is no library that notenwart exported, or it is damaged")]
+    NoLibrary,
+    #[error("the library is of another notenwart, which writes it differently: use the same version at both places")]
+    OtherFormat,
+    #[error("the library, or one that names the same things, is at this server already")]
+    HereAlready,
+    #[error("files of the library are not here yet")]
+    FilesMissing,
+    #[error("the file is damaged: it is not the one that was announced")]
+    Damaged,
     /// What the accounts say.
     #[error("{0}")]
     Accounts(String),
@@ -240,6 +252,12 @@ impl Refusal {
             Self::UploadedAlready(_) => "uploaded_already",
             Self::NotPdf(_) => "not_pdf",
             Self::ServerOnly => "server_only",
+            Self::NotEmpty => "not_empty",
+            Self::NoLibrary => "no_library",
+            Self::OtherFormat => "other_format",
+            Self::HereAlready => "here_already",
+            Self::FilesMissing => "files_missing",
+            Self::Damaged => "damaged",
             Self::Accounts(_) => "accounts",
         }
     }
@@ -271,6 +289,8 @@ pub enum Error {
     NotShown(usize),
     #[error("a task of the server stopped: {0}")]
     Task(#[from] tokio::task::JoinError),
+    #[error("writing a library: {0}")]
+    Write(#[from] std::io::Error),
 }
 
 impl From<AppError> for Error {

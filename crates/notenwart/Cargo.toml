@@ -39,6 +39,7 @@ uuid.workspace = true
 
 [dev-dependencies]
 http-body-util.workspace = true
+kernoid-codec = { workspace = true, features = ["zip"] }
 kernoid-platform = { workspace = true, features = ["jobs"] }
 lopdf.workspace = true
 ratatui.workspace = true

@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.shared_annotations (ensemble, part, pages, updated_by, updated_at)\n             VALUES ($1, $2, $3, $4, $5::text::timestamptz)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Jsonb",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6aed9b0715f19104b4f31daf775f31f929f5cf55954061956bb7734f255ad8f0"
+}

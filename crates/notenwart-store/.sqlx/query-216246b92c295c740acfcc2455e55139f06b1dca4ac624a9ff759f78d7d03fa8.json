@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.programmes (id, ensemble, name, date, start_time, venue, notes, created_at)\n             VALUES ($1, $2, $3, $4::text::date, $5::text::time, $6, $7, $8::text::timestamptz)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "216246b92c295c740acfcc2455e55139f06b1dca4ac624a9ff759f78d7d03fa8"
+}

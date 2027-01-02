@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.ensemble_works (ensemble, work, added_at) VALUES ($1, $2, $3::text::timestamptz)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8446f7732e4315e7461495fd133ec883b31def17d2d4865f98e66b39ed5c8f45"
+}

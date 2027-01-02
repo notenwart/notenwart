@@ -772,7 +772,21 @@ export const pl: Record<string, string> = {
 	'Requests of the organisation': 'Wnioski organizacji',
 	'Everyone gets a copy of their data, or asks for its deletion, in their own account. For somebody else, an administrator of the organisation does it.':
 		'Każda osoba może pobrać kopię swoich danych lub poprosić o ich usunięcie na swoim koncie. Za inną osobę robi to administrator organizacji.',
-
+	'There are works or ensembles here already. A library is imported into an empty one.': 'Są tu już utwory lub zespoły. Import jest możliwy tylko do pustej biblioteki.',
+	'This is no library that notenwart exported, or it is damaged.': 'To nie jest biblioteka wyeksportowana z notenwart albo plik jest uszkodzony.',
+	'The file is from another version of notenwart. Use the same version at both places.': 'Plik pochodzi z innej wersji notenwart. Użyj tej samej wersji w obu miejscach.',
+	'This library is at this server already.': 'Ta biblioteka jest już na tym serwerze.',
+	'Not all files have arrived. Try again.': 'Nie wszystkie pliki dotarły. Spróbuj ponownie.',
+	'A file in the library is damaged.': 'Jeden z plików biblioteki jest uszkodzony.',
+	'The library is here.': 'Biblioteka jest gotowa.',
+	'Export': 'Eksport',
+	'Everything in one file: works, parts, recordings, ensembles, programmes, loans and what you wrote on your parts. Keep it as a backup, or import it at the server of your organisation. A copy of the folder itself cannot be opened without its key.': 'Wszystko w jednym pliku: utwory, głosy, nagrania, zespoły, programy, wypożyczenia i twoje oznaczenia w nutach. Zachowaj go jako kopię zapasową albo zaimportuj na serwerze swojej organizacji. Kopii samego folderu nie da się otworzyć bez jego klucza.',
+	'The file is not encrypted: whoever has it can read everything in it.': 'Plik nie jest zaszyfrowany: każdy, kto go ma, może przeczytać całą jego zawartość.',
+	'Export the library': 'Eksportuj bibliotekę',
+	'Import a library': 'Importuj bibliotekę',
+	'For a file that notenwart exported on one computer. It goes into a library without works and ensembles; its instruments replace the ones here.': 'Dla pliku wyeksportowanego przez notenwart na pojedynczym komputerze. Trafia do biblioteki bez utworów i zespołów; jego instrumenty zastępują tutejsze.',
+	'Choose a file': 'Wybierz plik',
+	'Import': 'Importuj'
 };
 
 /** For 2–4, 22–24 … (not 12–14), by the English plural, where `pl` counts with the genitive: 3 utwory, but 5 utworów. */

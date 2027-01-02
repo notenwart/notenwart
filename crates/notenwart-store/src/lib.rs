@@ -14,6 +14,7 @@ pub mod libraries;
 pub mod loans;
 pub mod logos;
 pub mod markings;
+pub mod moving;
 pub mod news;
 pub mod privacy;
 pub mod programmes;
@@ -90,6 +91,17 @@ pub async fn begin_with(db: &PgPool, kernoid: &str) -> Result<Transaction<'stati
 /// Whether an error is that something of this name is there already.
 pub fn is_taken(error: &Error) -> bool {
     error.as_database_error().is_some_and(|error| error.is_unique_violation())
+}
+
+/// Whether an error is that the tables do not take a value.
+pub fn is_refused(error: &Error) -> bool {
+    error.as_database_error().is_some_and(|error| {
+        let code = error.code();
+        // PostgreSQL's classes for values: what none can be (22), and what none may be (23).
+        error.is_check_violation()
+            || error.is_foreign_key_violation()
+            || code.is_some_and(|code| code.len() == 5 && (code.starts_with("22") || code.starts_with("23")))
+    })
 }
 
 /// Whether an error is that something it names is not there any more.

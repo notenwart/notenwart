@@ -7,6 +7,7 @@
 	import { libraryLogo } from '#lib/looks.js';
 	import { forgetPictures } from '#lib/pictures.svelte.js';
 	import { isLocal, loadSession, session } from '#lib/session.svelte.js';
+	import MoveLibrary from '#lib/components/MoveLibrary.svelte';
 	import PictureField from '#lib/components/PictureField.svelte';
 
 	const library = $derived(session.status?.library);
@@ -56,6 +57,8 @@
 		)}
 	</p>
 	{/if}
+
+	<MoveLibrary />
 {/if}
 
 <style>

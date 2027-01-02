@@ -82,6 +82,9 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::Unreadable
         | Refusal::Changed
         | Refusal::Lent
+        | Refusal::NotEmpty
+        | Refusal::HereAlready
+        | Refusal::FilesMissing
         | Refusal::UploadedAlready(_) => StatusCode::CONFLICT,
         Refusal::Wait(_) => StatusCode::TOO_MANY_REQUESTS,
         Refusal::Beyond => StatusCode::RANGE_NOT_SATISFIABLE,
@@ -104,6 +107,9 @@ fn status(refusal: &Refusal) -> StatusCode {
         | Refusal::Markings
         | Refusal::NotAudio
         | Refusal::Step
+        | Refusal::NoLibrary
+        | Refusal::OtherFormat
+        | Refusal::Damaged
         | Refusal::GuestParts
         | Refusal::Loan
         | Refusal::Borrower

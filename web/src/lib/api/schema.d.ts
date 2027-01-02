@@ -394,6 +394,44 @@ export interface paths {
         patch: operations["change_library"];
         trace?: never;
     };
+    "/notenwart/api/v1/library/files/{sha256}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Takes a file of a library before it is read in: the body is the file. Without the library it goes into the bin. */
+        put: operations["add_library_file"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/library/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reads a library in that was taken out elsewhere, for an admin of one without works and ensembles: the body is its
+         *     `notenwart.json`. Everything or nothing. Whoever asks becomes the person it was of; the instruments take the place of
+         *     those there. The same library is read in once at a server.
+         */
+        post: operations["import_library"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notenwart/api/v1/library/logo": {
         parameters: {
             query?: never;
@@ -458,6 +496,26 @@ export interface paths {
         put?: never;
         /** On one device alone: a link that opens the web app in the browser, signed in. */
         post: operations["browser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notenwart/api/v1/local/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The library as a ZIP that is not encrypted, to be read in elsewhere or kept as a copy: `notenwart.json` and the files it
+         *     names.
+         */
+        get: operations["export_library"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1352,6 +1410,19 @@ export interface components {
              * @description Null as long as nobody wrote anything.
              */
             updated_at?: string | null;
+        };
+        /** @description What reading a library in did, or would do. */
+        LibraryImport: {
+            /** @description Whether it was done: not on a trial. */
+            done: boolean;
+            ensembles: number;
+            loans: number;
+            /** @description The files that are not here yet, by their SHA-256 in hexadecimal: they come first. */
+            missing: string[];
+            parts: number;
+            programmes: number;
+            recordings: number;
+            works: number;
         };
         /** @description The library, for someone in it. */
         LibraryView: {
@@ -3474,6 +3545,119 @@ export interface operations {
             };
         };
     };
+    add_library_file: {
+        parameters: {
+            query: {
+                /** @description Its `name` in `notenwart.json`. */
+                name: string;
+                /** @description Its `part` there. */
+                part?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description the SHA-256 of the file in hexadecimal */
+                sha256: string;
+            };
+            cookie?: never;
+        };
+        /** @description at most `largest_upload` of the status */
+        requestBody: {
+            content: {
+                "application/octet-stream": number[];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    import_library: {
+        parameters: {
+            query?: {
+                /** @description Whether to say only what would be done. */
+                trial?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description `notenwart.json`, as it was in the ZIP */
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryImport"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     library_logo: {
         parameters: {
             query?: {
@@ -3711,6 +3895,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LinkView"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    export_library: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": number[];
                 };
             };
             401: {

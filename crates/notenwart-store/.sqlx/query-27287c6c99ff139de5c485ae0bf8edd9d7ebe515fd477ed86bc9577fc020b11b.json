@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.annotations (account, part, pages, updated_at) VALUES ($1, $2, $3, $4::text::timestamptz)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Jsonb",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "27287c6c99ff139de5c485ae0bf8edd9d7ebe515fd477ed86bc9577fc020b11b"
+}

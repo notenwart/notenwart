@@ -19,6 +19,7 @@ kernoid-config.workspace = true
 kernoid-spaces.workspace = true
 kernoid-store.workspace = true
 notenwart-core.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
 thiserror.workspace = true

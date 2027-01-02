@@ -10,6 +10,7 @@ mod loans;
 pub mod local;
 mod logos;
 mod markings;
+mod moving;
 mod music;
 mod programmes;
 mod recordings;
@@ -68,7 +69,8 @@ type Body<T> = Result<Json<T>, JsonRejection>;
         markings::write_shared, markings::marked, recordings::recordings, recordings::add_recording,
         recordings::change_recording, recordings::remove_recording, recordings::recording_file, loans::loans, loans::work_loans, loans::borrowed, loans::lend, loans::change_loan,
         loans::remove_loan, guests::guest_links, guests::add_guest_link, guests::revoke_guest_link, guests::guest,
-        guests::guest_file, system::system, system::tick, system::try_notice, local::session, local::browser, local::open
+        guests::guest_file, system::system, system::tick, system::try_notice, local::session, local::browser, local::open,
+        moving::export_library, moving::import_library, moving::add_library_file
     ),
     tags(
         (name = "library", description = "The library of the organisation and who asks"),
@@ -118,8 +120,14 @@ pub fn routes(service: Service) -> (Router, Router) {
         .merge(works::transfers(largest_upload))
         .merge(guests::transfers())
         .merge(recordings::transfers(largest_upload))
+        .merge(moving::transfers(largest_upload))
         .with_state(service);
     (quick, transfers)
+}
+
+/// What there is on one device alone.
+pub fn on_device(service: Service) -> Router {
+    moving::on_device().with_state(service)
 }
 
 fn at(path: &str) -> String {

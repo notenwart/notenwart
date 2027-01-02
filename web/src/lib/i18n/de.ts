@@ -706,5 +706,20 @@ export const de: Record<string, string> = {
 	'Licences of what is in it': 'Lizenzen der Bestandteile',
 	'My data': 'Meine Daten',
 	'Requests of the organisation': 'Anträge der Organisation',
-	'Everyone gets a copy of their data, or asks for its deletion, in their own account. For somebody else, an administrator of the organisation does it.': 'Eine Kopie der eigenen Daten bekommen oder ihre Löschung verlangen kann jede Person in ihrem Konto. Für andere macht das eine Person, die die Organisation verwaltet.'
+	'Everyone gets a copy of their data, or asks for its deletion, in their own account. For somebody else, an administrator of the organisation does it.': 'Eine Kopie der eigenen Daten bekommen oder ihre Löschung verlangen kann jede Person in ihrem Konto. Für andere macht das eine Person, die die Organisation verwaltet.',
+	'There are works or ensembles here already. A library is imported into an empty one.': 'Hier gibt es schon Werke oder Ensembles. Importiert wird nur in eine leere Bibliothek.',
+	'This is no library that notenwart exported, or it is damaged.': 'Das ist keine von notenwart exportierte Bibliothek, oder die Datei ist beschädigt.',
+	'The file is from another version of notenwart. Use the same version at both places.': 'Die Datei ist von einer anderen Version von notenwart. Nimm an beiden Orten dieselbe Version.',
+	'This library is at this server already.': 'Diese Bibliothek gibt es auf diesem Server schon.',
+	'Not all files have arrived. Try again.': 'Es sind nicht alle Dateien angekommen. Versuch es noch einmal.',
+	'A file in the library is damaged.': 'Eine Datei der Bibliothek ist beschädigt.',
+	'The library is here.': 'Die Bibliothek ist da.',
+	'Export': 'Exportieren',
+	'Everything in one file: works, parts, recordings, ensembles, programmes, loans and what you wrote on your parts. Keep it as a backup, or import it at the server of your organisation. A copy of the folder itself cannot be opened without its key.': 'Alles in einer Datei: Werke, Stimmen, Aufnahmen, Ensembles, Programme, Ausleihen und deine Eintragungen. Heb sie als Sicherung auf, oder importiere sie auf dem Server deiner Organisation. Eine Kopie des Ordners selbst lässt sich ohne seinen Schlüssel nicht öffnen.',
+	'The file is not encrypted: whoever has it can read everything in it.': 'Die Datei ist nicht verschlüsselt: Wer sie hat, kann alles darin lesen.',
+	'Export the library': 'Bibliothek exportieren',
+	'Import a library': 'Bibliothek importieren',
+	'For a file that notenwart exported on one computer. It goes into a library without works and ensembles; its instruments replace the ones here.': 'Für eine Datei, die notenwart auf einem einzelnen Computer exportiert hat. Sie kommt in eine Bibliothek ohne Werke und Ensembles; ihre Instrumente ersetzen die hiesigen.',
+	'Choose a file': 'Datei wählen',
+	'Import': 'Importieren'
 };

@@ -1,0 +1,100 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.programme, i.ensemble, i.position, i.work, i.label, i.duration_seconds, i.note\n             FROM notenwart.programme_items i JOIN notenwart.ensembles e ON e.id = i.ensemble\n             WHERE e.organisation = $1 ORDER BY i.programme, i.position",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "programme",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programme_items",
+            "name": "programme"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "ensemble",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programme_items",
+            "name": "ensemble"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "position",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programme_items",
+            "name": "position"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "work",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programme_items",
+            "name": "work"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "label",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programme_items",
+            "name": "label"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "duration_seconds",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programme_items",
+            "name": "duration_seconds"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "notenwart.programme_items",
+            "name": "note"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "d8c830f8900b889b17f588a7d7f8950883129176fe7ca9b9f6024273e982b2b5"
+}

@@ -16,7 +16,7 @@ use crate::{
     sharing::{DAYS, purge, staff_only},
 };
 
-const PDF: &str = "application/pdf";
+pub(crate) const PDF: &str = "application/pdf";
 
 /// The workspace to file something in: as the staff itself; for a leader, whose right to it the tables say, the server
 /// does it, as in the space they only read.
@@ -69,7 +69,7 @@ impl Service {
         self.add(here, name, media_type, bytes, Adding::default()).await
     }
 
-    async fn add(
+    pub(crate) async fn add(
         &self,
         here: &Here,
         name: String,

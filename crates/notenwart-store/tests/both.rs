@@ -10,8 +10,12 @@ use notenwart_core::{
     works::Details,
 };
 use notenwart_store::{
-    Db, ensembles, instruments, instruments::Written, is_gone, is_taken, libraries, loans as lent, logos, markings,
-    news, programmes as concerts, recordings, sharing, works, works::Cut,
+    Db, ensembles, instruments,
+    instruments::Written,
+    is_gone, is_refused, is_taken, libraries, loans as lent, logos, markings,
+    moving::{self, Kept, Rows},
+    news, programmes as concerts, recordings, sharing, works,
+    works::Cut,
 };
 use serde_json::json;
 use sqlx::{AssertSqlSafe, Connection, PgConnection};
@@ -564,6 +568,113 @@ async fn documents_nothing_names_go_into_the_bin() {
         sharing::bin(db, id, &["free".into()]).await.unwrap();
         assert!(sharing::long_binned(db, id, 0).await.unwrap().is_empty());
         sharing::unbin(db, &documents).await.unwrap();
+    })
+    .await;
+}
+
+/// Everything there can be in a library goes through a file into another one and is the same there.
+#[tokio::test]
+async fn a_library_moves() {
+    on_both(async |db| {
+        let (here, person) = (library(db).await, Uuid::new_v4());
+        let winds = instruments::insert_family(db, here, "Winds", None).await.unwrap();
+        let horn = instrument(db, here, winds, "Horn").await;
+        let march = added(db, here, "März").await;
+        let first = part(db, march, "Horn 1", Some(horn), Some(1)).await;
+        let sound = core_recordings::Details {
+            title: "Slow".into(),
+            kind: Kind::Practice,
+            origin: Origin::Recorded,
+            part: Some(first),
+            instrument: None,
+            number: None,
+            duration_seconds: Some(1.5),
+        };
+        let new =
+            recordings::New { work: march, document: "a sound", media_type: "audio/wav", sha256: &[3; 32], by: person };
+        recordings::insert(db, new, &sound).await.unwrap();
+        let band = ensembles::insert(db, here, "Band", Some("Loud")).await.unwrap();
+        ensembles::set_look(db, band, Some("🎺"), Some("#1d2b45")).await.unwrap();
+        let mut tx = db.begin().await.unwrap();
+        ensembles::put_member(&mut tx, band, person, true).await.unwrap();
+        ensembles::add_plays(&mut tx, band, person, horn, None).await.unwrap();
+        ensembles::add_works(&mut tx, here, band, &[march]).await.unwrap();
+        tx.commit().await.unwrap();
+        let concert = programmes::Details {
+            name: "Spring".into(),
+            date: Some("2027-04-25".into()),
+            start_time: Some("19:30".into()),
+            ..Default::default()
+        };
+        let concert = concerts::insert(db, band, &concert).await.unwrap();
+        let pause = Entry::Break { label: "Interval".into(), duration_seconds: Some(900), note: None };
+        let mut tx = db.begin().await.unwrap();
+        concerts::set_items(&mut tx, concert, &[Entry::Work { work: march, note: None }, pause]).await.unwrap();
+        tx.commit().await.unwrap();
+        let pages = json!({ "1": [{ "tool": "pen" }] });
+        markings::write_own(db, person, first, &pages, None).await.unwrap();
+        markings::write_shared(db, band, first, person, &pages, None).await.unwrap();
+        for borrower in [Some(person), None] {
+            let loan = loans::Details { item: "Score".into(), quantity: 2, borrower, ..Default::default() };
+            lent::insert(db, here, march, &loan, "Ada").await.unwrap();
+        }
+
+        let mut tx = db.begin().await.unwrap();
+        let before = moving::read(&mut tx, here, person).await.unwrap();
+        drop(tx);
+        let written = serde_json::to_value(&before).unwrap();
+        for (table, rows) in written.as_object().unwrap() {
+            assert!(!rows.as_array().unwrap().is_empty(), "nothing in {table}");
+        }
+
+        // In the file, the bytes stand for the documents.
+        let mut rows: Rows = serde_json::from_value(written.clone()).unwrap();
+        let mut files = std::collections::HashMap::new();
+        let named =
+            rows.sources.iter_mut().map(|one| &mut one.file).chain(rows.parts.iter_mut().map(|one| &mut one.file));
+        for file in named.chain(rows.recordings.iter_mut().map(|one| &mut one.file)) {
+            let sha256 = format!("{:064x}", files.len() + 1);
+            let document = std::mem::replace(file, sha256.clone());
+            files.insert(sha256, Kept { document, media_type: "audio/wav".into() });
+        }
+        assert!(rows.is_whole());
+        let (there, somebody) = (library(db).await, Uuid::new_v4());
+        let write = async |rows: &Rows| {
+            let mut tx = db.begin().await.unwrap();
+            moving::write(&mut tx, there, somebody, rows, &files).await?;
+            tx.commit().await
+        };
+        // Both cannot be here at once.
+        assert!(is_taken(&write(&rows).await.unwrap_err()));
+        libraries::remove(db, here).await.unwrap();
+        let mut wrong = rows.clone();
+        wrong.works[0].title = String::new();
+        assert!(is_refused(&write(&wrong).await.unwrap_err()));
+        assert_eq!(libraries::holds(db, there).await.unwrap().works, 0);
+        write(&rows).await.unwrap();
+        let mut tx = db.begin().await.unwrap();
+        let after = moving::read(&mut tx, there, somebody).await.unwrap();
+        drop(tx);
+        assert_eq!(serde_json::to_value(&after).unwrap(), written);
+
+        // What names something that is not in the file could name somebody else's.
+        type Change = fn(&mut Rows);
+        let changes: [Change; 9] = [
+            |rows| rows.instruments[0].family = Uuid::new_v4(),
+            |rows| rows.sources[0].work = Uuid::new_v4(),
+            |rows| rows.parts[0].source = Uuid::new_v4(),
+            |rows| rows.recordings[0].part = Some(Uuid::new_v4()),
+            |rows| rows.given[0].work = Uuid::new_v4(),
+            |rows| rows.items[0].programme = Uuid::new_v4(),
+            |rows| rows.markings[0].part = Uuid::new_v4(),
+            |rows| rows.loans[0].work = Uuid::new_v4(),
+            |rows| rows.works.push(rows.works[0].clone()),
+        ];
+        for (at, change) in changes.into_iter().enumerate() {
+            let mut wrong = rows.clone();
+            change(&mut wrong);
+            assert!(!wrong.is_whole(), "{at}");
+        }
     })
     .await;
 }

@@ -1,0 +1,59 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.ensemble, a.part, a.pages,\n                      to_char(a.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS \"updated_at!\"\n               FROM notenwart.shared_annotations a JOIN notenwart.ensembles e ON e.id = a.ensemble\n               WHERE e.organisation = $1 ORDER BY a.ensemble, a.part",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ensemble",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.shared_annotations",
+            "name": "ensemble"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "part",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "notenwart.shared_annotations",
+            "name": "part"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "pages",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "notenwart.shared_annotations",
+            "name": "pages"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "updated_at!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "1be7f9bcccf956938b08101722435fee931cc0416a016962d7d8fcff53d46bef"
+}

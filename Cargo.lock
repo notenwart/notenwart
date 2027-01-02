@@ -3979,6 +3979,7 @@ version = "0.2.2"
 dependencies = [
  "aktujo-server",
  "axum",
+ "futures-util",
  "jiff",
  "kernoid-crypt",
  "kernoid-runtime",
@@ -4030,6 +4031,7 @@ dependencies = [
  "kernoid-spaces",
  "kernoid-store",
  "notenwart-core",
+ "serde",
  "serde_json",
  "sqlx",
  "thiserror",

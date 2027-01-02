@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM notenwart.instruments WHERE organisation = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "844d99f7cbe305df3cb3a2dc5c418656e075836e9bc4e1eacfd99cdcbeb9b69f"
+}

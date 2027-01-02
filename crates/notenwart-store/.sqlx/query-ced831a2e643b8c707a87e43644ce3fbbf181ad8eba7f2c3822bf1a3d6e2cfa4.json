@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO notenwart.loans (id, organisation, work, item, quantity, borrower, borrower_name, lent_on, due_on,\n                 returned_on, note, created_at)\n             VALUES ($1, $2, $3, $4, $5, $6, $7, $8::text::date, $9::text::date, $10::text::date, $11,\n                 $12::text::timestamptz)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int4",
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ced831a2e643b8c707a87e43644ce3fbbf181ad8eba7f2c3822bf1a3d6e2cfa4"
+}
