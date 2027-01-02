@@ -90,7 +90,8 @@ notenwart serve
 ```
 
 Both read `notenwart.toml` in the current folder, or what `--config` or `NOTENWART_CONFIG` says. `serve` makes or updates the
-tables first. Under systemd give it `MemoryMax=4G`, and 90 seconds to stop.
+tables first. Under systemd give it `MemoryMax=4G`, `TimeoutStopSec=90` and `Restart=on-failure`: it ends with an error when
+it loses its hold on the database, for instance because the disk is far too slow.
 
 ## Updating
 

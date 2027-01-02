@@ -23,6 +23,9 @@ are, so 0.2.2 can be started on them again.
 - **A library can move:** *Settings* → *Export the library* on one computer gives everything as one file, which is also the
   backup; *Import a library* reads it in on a server or another computer, into a library without works and ensembles.
 - The container image's tag `latest` is the newest release; it had stayed at 0.1.0.
+- Deleting a part, a file or a recording while the sharing is brought in step works as at any other time.
+- A server that loses its hold on the database, for instance because the disk is far too slow, ends with an error, no longer as if
+  it had been told to stop. Under systemd set `Restart=on-failure` ([operations](https://notenwart.dev/operations/)).
 
 ## [0.2.2] – 2027-01-01
 

@@ -95,21 +95,28 @@ pub async fn start_with(
     Ok((server, app))
 }
 
-/// Runs the server until the process is told to stop.
+/// Runs the server until the process is told to stop. That it stopped by itself is an error.
 pub async fn run(config: Config) -> Result<()> {
     let settings = &config.server;
     if let Accounts::Kernoid(config) = &settings.accounts {
         let filter = kernoid_runtime::logging::Filter::from_setting_or_env(config.log.filter.as_deref())?;
         kernoid_runtime::logging::init(filter, config.log.format, None::<()>)?;
     }
-    let shutdown = CancellationToken::new();
-    let told = shutdown.clone();
+    let told = CancellationToken::new();
+    let signal = told.clone();
     tokio::spawn(async move {
         kernoid_runtime::serve::shutdown_signal().await;
-        told.cancel();
+        signal.cancel();
     });
     let url = format!("{}{}", settings.public_url, notenwart_web::PATH);
-    let (server, app) = start(config, shutdown).await?;
+    let (server, app) = start(config, told.child_token()).await?;
     tracing::info!(url, "notenwart is ready");
-    Ok(server.serve_app(app).await?)
+    serve(server, app, &told).await
+}
+
+/// Serves until `told`. The `shutdown` the server was started with is a child of it: the server ends that one itself
+/// when it loses the database, and then this is an error, so that whatever watches over the process starts it again.
+pub async fn serve(server: Server, app: Router, told: &CancellationToken) -> Result<()> {
+    server.serve_app(app).await?;
+    if told.is_cancelled() { Ok(()) } else { bail!("the server stopped by itself; its log says why") }
 }

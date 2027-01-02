@@ -3,9 +3,14 @@
 
 mod common;
 
+use std::time::Duration;
+
+use aktujo_server::Program;
+use aktujo_service::Reader;
 use axum::http::{StatusCode, header};
 use common::{Place, Running, refused};
 use serde_json::{Value, json};
+use tokio_util::sync::CancellationToken;
 
 /// The persons in the group of the staff, as the server sees it.
 async fn staff(running: &Running, tenant: &str) -> usize {
@@ -512,5 +517,27 @@ async fn logos_are_for_those_who_belong_there() {
     let members = format!("/aktujo/api/v1/spaces/{}/members", spaces[0]["id"].as_str().unwrap());
     assert_eq!(running.send("GET", &members, &ada, Value::Null).await.0, StatusCode::OK);
     running.server.stop().await.unwrap();
+    place.remove().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_loses_the_database_ends_with_an_error() {
+    let Some(place) = Place::new().await else { return };
+    let start = async |told: &CancellationToken| {
+        let program = Program::new().in_process();
+        notenwart::start_with(place.settings(), program, Reader::text_layer(), told.child_token()).await.unwrap()
+    };
+    // Told to stop, it ends in order.
+    let told = CancellationToken::new();
+    let (server, app) = start(&told).await;
+    told.cancel();
+    notenwart::serve(server, app, &told).await.unwrap();
+
+    let told = CancellationToken::new();
+    let (server, app) = start(&told).await;
+    let taken = "UPDATE aktujo_process SET holder = gen_random_uuid()";
+    assert!(sqlx::query(taken).execute(&mut place.database().await).await.unwrap().rows_affected() > 0);
+    let served = tokio::time::timeout(Duration::from_secs(60), notenwart::serve(server, app, &told));
+    assert!(served.await.expect("it notices").is_err());
     place.remove().await;
 }
