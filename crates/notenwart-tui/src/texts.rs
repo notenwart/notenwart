@@ -227,6 +227,7 @@ const GERMAN: &[(&str, &str)] = &[
     ("tab", "Tab"),
     // Signing in and out.
     ("notenwart tui needs a terminal.", "notenwart tui braucht ein Terminal."),
+    ("notenwart tui does not run on Windows yet.", "notenwart tui läuft noch nicht unter Windows."),
     ("notenwart at {server}", "notenwart auf {server}"),
     ("Email: ", "E-Mail: "),
     ("Password (not shown): ", "Passwort (wird nicht angezeigt): "),
@@ -421,6 +422,7 @@ const POLISH: &[(&str, &str)] = &[
     ("esc", "Esc"),
     ("tab", "Tab"),
     ("notenwart tui needs a terminal.", "notenwart tui wymaga terminala."),
+    ("notenwart tui does not run on Windows yet.", "notenwart tui nie działa jeszcze w systemie Windows."),
     ("notenwart at {server}", "notenwart na {server}"),
     ("Email: ", "Email: "),
     ("Password (not shown): ", "Hasło (niewidoczne): "),
@@ -544,8 +546,10 @@ mod tests {
         // Every English text is somewhere in the code, and with it in the table: `refusal` and `name` go through `get` too.
         let code =
             [include_str!("client.rs"), include_str!("run.rs"), include_str!("draw.rs"), include_str!("console.rs")];
-        let code =
-            code.concat() + include_str!("views.rs") + include_str!("texts.rs").split("const GERMAN").next().unwrap();
+        let code = code.concat()
+            + include_str!("run_windows.rs")
+            + include_str!("views.rs")
+            + include_str!("texts.rs").split("const GERMAN").next().unwrap();
         for (english, _) in GERMAN {
             assert!(code.contains(&format!("\"{english}\"")), "nobody says {english:?}");
         }

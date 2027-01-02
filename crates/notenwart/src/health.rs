@@ -62,7 +62,8 @@ mod tests {
         let toml = format!(
             "public_url = \"http://notenwart.localhost\"\nkey_file = \"/nowhere/key\"\n[kernoid.http]\nlisten = \
              \"127.0.0.1:{port}\"\npublic_scheme = \"http\"\n[kernoid.database]\nurl = \"postgres://a@localhost/a\"\n\
-             [kernoid.blob]\nkind = \"folder\"\npath = \"/nowhere/originals\"\n[kernoid.encryption]\nmain_key = \"{}\"",
+             [kernoid.blob]\nkind = \"folder\"\npath = \"{}/nowhere\"\n[kernoid.encryption]\nmain_key = \"{}\"",
+            if cfg!(windows) { "C:" } else { "" },
             "1".repeat(64)
         );
         let config = Config::read(&toml, Vec::new()).unwrap();

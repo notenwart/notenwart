@@ -15,6 +15,7 @@ mod clean;
 mod client;
 mod console;
 mod draw;
+#[cfg_attr(windows, path = "run_windows.rs")]
 mod run;
 mod texts;
 mod theme;

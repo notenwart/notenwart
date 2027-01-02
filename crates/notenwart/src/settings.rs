@@ -120,7 +120,9 @@ mod tests {
 
     fn read(own: &str, env: &[(&str, &str)]) -> Result<Config> {
         let env = env.iter().map(|&(name, value)| (name.to_owned(), value.to_owned())).collect();
-        Config::read(&format!("{MINIMAL}\n{own}"), env)
+        // A path that is absolute on Windows, too.
+        let minimal = if cfg!(windows) { MINIMAL.replace("/nowhere/", "C:/nowhere/") } else { MINIMAL.to_owned() };
+        Config::read(&format!("{minimal}\n{own}"), env)
     }
 
     #[test]
