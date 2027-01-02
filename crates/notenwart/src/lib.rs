@@ -3,6 +3,7 @@
 
 mod gate;
 mod health;
+pub mod local;
 mod settings;
 
 use std::{path::Path, sync::Arc};

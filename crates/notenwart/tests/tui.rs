@@ -99,7 +99,7 @@ async fn people_ensembles_and_works_from_another_computer() {
 
     let client = Client::new(&format!("http://music.localhost:{port}/notenwart/"), Texts::English).unwrap();
     assert!(said(client.check().await.unwrap_err()).contains("does not answer"), "nobody listens yet");
-    let served = tokio::spawn(running.server.serve_app(running.app));
+    let served = tokio::spawn(running.server.serve_app(running.client.app));
     common::until("listening", async || client.check().await.is_ok()).await;
 
     let wrong = client.sign_in("ada@one.example", "not the password").await.unwrap_err();
@@ -221,7 +221,7 @@ async fn a_second_factor_is_asked_for() {
     let step = Totp::DEFAULT.step_at(now);
     let (status, _) = running.send("POST", "/v1/account/totp/confirm", &ada, code(step)).await;
     assert_eq!(status, StatusCode::NO_CONTENT);
-    let served = tokio::spawn(running.server.serve_app(running.app));
+    let served = tokio::spawn(running.server.serve_app(running.client.app));
 
     let client = Client::new(&format!("http://music.localhost:{port}"), Texts::German).unwrap();
     common::until("listening", async || client.check().await.is_ok()).await;

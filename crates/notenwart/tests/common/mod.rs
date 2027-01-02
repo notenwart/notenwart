@@ -5,10 +5,14 @@
 
 pub mod band;
 
-use std::{path::PathBuf, time::Duration};
+use std::{
+    ops::Deref,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use aktujo_server::{First, Program, Server};
-use aktujo_service::Reader;
+use aktujo_service::{Acting, Reader, Workspace};
 use axum::{
     Router,
     body::Body,
@@ -17,7 +21,11 @@ use axum::{
 };
 use kernoid_accounts::{Address, Identity};
 use lopdf::{Document, Object, Stream, dictionary};
-use notenwart::Config;
+use notenwart::{
+    Config,
+    local::{Key, Local, Start},
+};
+use notenwart_core::Language;
 use serde_json::{Value, json};
 use sqlx::{AssertSqlSafe, Connection, PgConnection};
 use tokio::sync::{Semaphore, SemaphorePermit};
@@ -146,7 +154,7 @@ impl Place {
         let shutdown = CancellationToken::new();
         let (server, app) =
             notenwart::start_with(config, program, Reader::text_layer(), shutdown.clone()).await.unwrap();
-        Running { server, app, host, shutdown }
+        Running { server, client: Client { app, host }, shutdown }
     }
 
     /// Removes the database and the folder.
@@ -159,11 +167,39 @@ impl Place {
 
 pub struct Running {
     pub server: Server,
+    pub client: Client,
+    /// Ends the server, once it is served.
+    pub shutdown: CancellationToken,
+}
+
+impl Running {
+    /// Counts what someone is shown.
+    pub async fn counted(&self, address: &str) -> Counted {
+        let account = self.account(address).await;
+        let tenant = self.identity().account(account).await.unwrap().tenant.to_string();
+        let organisation = self.server.organisations().get(&tenant).await.unwrap();
+        Box::new(move || {
+            tokio::task::block_in_place(|| {
+                let persons = organisation.persons(&account.to_string()).unwrap();
+                count(&Acting::new(organisation.lock(), Some(persons)))
+            })
+        })
+    }
+}
+
+impl Deref for Running {
+    type Target = Client;
+
+    fn deref(&self) -> &Client {
+        &self.client
+    }
+}
+
+/// Asks notenwart, on a server or on one device.
+pub struct Client {
     pub app: Router,
     /// Its name, with the port if it has one.
     pub host: String,
-    /// Ends the server, once it is served.
-    pub shutdown: CancellationToken,
 }
 
 impl Running {
@@ -223,7 +259,9 @@ impl Running {
         self.password(address).await;
         self.sign_in(address).await
     }
+}
 
+impl Client {
     /// Asks notenwart's API.
     pub async fn api(&self, method: &str, path: &str, token: &str, body: Value) -> (StatusCode, Value) {
         self.send(method, &format!("{API}{path}"), token, body).await
@@ -246,9 +284,7 @@ impl Running {
         let body = if body.is_null() { Vec::new() } else { serde_json::to_vec(&body).unwrap() };
         self.app.clone().oneshot(request.body(Body::from(body)).unwrap()).await.unwrap()
     }
-}
 
-impl Running {
     /// Uploads a file for a work.
     pub async fn upload(&self, token: &str, work: &str, name: &str, bytes: Vec<u8>) -> (StatusCode, Value) {
         let request = Request::builder().method("POST").uri(format!("{API}/works/{work}/sources?name={name}"));
@@ -279,6 +315,79 @@ impl Running {
         let (status, answer) = self.api("POST", path, token, new).await;
         assert_eq!(status, StatusCode::CREATED, "{answer}");
         answer["id"].as_str().unwrap().to_owned()
+    }
+}
+
+/// How many documents there are for whoever asks, and how many in the bin.
+pub type Counted = Box<dyn Fn() -> (usize, usize) + Send + Sync>;
+
+fn count(workspace: &Workspace) -> (usize, usize) {
+    let space = workspace.spaces().unwrap()[0].id.clone();
+    (workspace.documents(&space).unwrap().len(), workspace.trashed(&space).unwrap().len())
+}
+
+/// Tests what one person does by themselves: on one device, and on a server if there is a PostgreSQL. `test` gets the
+/// token of someone who may do everything.
+pub async fn everywhere(test: impl AsyncFn(&Client, &str, &Counted)) {
+    let alone = Alone::new().await;
+    let workspace = alone.local.workspace();
+    let counted: Counted = Box::new(move || tokio::task::block_in_place(|| count(&workspace.lock().unwrap())));
+    test(&alone.client, &alone.token, &counted).await;
+    drop(counted);
+    alone.end().await;
+
+    let Some(place) = Place::new().await else { return };
+    let running = place.server().await;
+    let ada = running.with_library().await;
+    let counted = running.counted("ada@one.example").await;
+    test(&running, &ada, &counted).await;
+    drop(counted);
+    running.server.stop().await.unwrap();
+    place.remove().await;
+}
+
+/// What the app starts the program with.
+pub const SECRET: &str = "5ec4e7";
+
+/// A library on one device, for one person.
+pub struct Alone {
+    pub local: Local,
+    pub client: Client,
+    pub token: String,
+    pub folder: PathBuf,
+}
+
+impl Alone {
+    pub async fn new() -> Self {
+        Self::at(std::env::temp_dir().join(format!("notenwart-alone-{}", Uuid::new_v4().simple()))).await
+    }
+
+    pub async fn at(folder: PathBuf) -> Self {
+        let local = Local::open(Self::start(&folder), Reader::text_layer(), |_| {}).await.unwrap();
+        let client = Client { app: local.app.clone(), host: "127.0.0.1:8049".into() };
+        let (status, session) = client.api("POST", "/local/session", "", json!({ "secret": SECRET })).await;
+        assert_eq!(status, StatusCode::OK, "{session}");
+        Self { local, client, token: session["token"].as_str().unwrap().into(), folder }
+    }
+
+    pub fn start(folder: &Path) -> Start {
+        Start {
+            folder: folder.to_owned(),
+            key: Key::Given([7; 32]),
+            name: Some("Ada".into()),
+            library: Some(("Mine".into(), Language::German)),
+            secret: Some(SECRET.into()),
+        }
+    }
+
+    /// Ends it; the folder stays.
+    pub async fn close(self) -> PathBuf {
+        self.local.end().await;
+        self.folder
+    }
+
+    pub async fn end(self) {
+        std::fs::remove_dir_all(self.close().await).unwrap();
     }
 }
 
@@ -358,4 +467,15 @@ pub fn pages_with_text(pages: &[&[(f32, f32, f32, &str)]]) -> Vec<u8> {
     let mut out = Vec::new();
     document.save_to(&mut out).unwrap();
     out
+}
+
+/// A second of silence, as WAV.
+pub fn silence(sample: u8) -> Vec<u8> {
+    let data = vec![sample; 8000];
+    let mut wav = b"RIFF".to_vec();
+    wav.extend(u32::try_from(36 + data.len()).unwrap().to_le_bytes());
+    wav.extend(b"WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data");
+    wav.extend(u32::try_from(data.len()).unwrap().to_le_bytes());
+    wav.extend(data);
+    wav
 }

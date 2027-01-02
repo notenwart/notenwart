@@ -29,6 +29,26 @@ kernoid_runtime::commands! {
             #[arg(long, env = "NOTENWART_CONFIG", default = "notenwart.toml")]
             config: PathBuf,
         },
+        /// Runs a library on this computer, for one person: without a server, a database, settings or an account. Shows the
+        /// link that opens it.
+        Local {
+            /// The folder of the library, made if it is not there; without it, `notenwart` where programs keep their data.
+            #[arg(long)]
+            dir: Option<PathBuf>,
+            /// The port on this computer; 8049 unless told otherwise.
+            #[arg(long)]
+            port: Option<u16>,
+            /// Keeps the key of the library in this file instead of in the key store of the system. Who has it and the folder
+            /// can read everything: keep them apart.
+            #[arg(long)]
+            key_file: Option<PathBuf>,
+            /// Your name, in the library; without it, the one you have on this computer.
+            #[arg(long)]
+            name: Option<String>,
+            /// For an app that starts the program: it says what it needs on the standard input and reads JSON.
+            #[arg(long)]
+            app: bool,
+        },
         /// Sets up an empty server – its first organisation and an administrator – and shows the link where they choose
         /// a password. Run again, it changes nothing.
         SetUp {
@@ -91,6 +111,10 @@ fn licenses() -> String {
 async fn run(command: Command) -> Result<()> {
     match command {
         Command::Serve { config } => notenwart::run(Config::load(&config)?).await,
+        Command::Local { dir, port, key_file, name, app } => {
+            let options = notenwart::local::Options { folder: dir, port, key_file, name, app };
+            Ok(notenwart::local::run(options).await?)
+        }
         Command::SetUp { config, organisation, administrator, name } => {
             let settings = Config::load(&config)?.server;
             let made = notenwart::set_up(&settings, First { organisation, administrator, name }).await?;

@@ -7,20 +7,9 @@ use axum::{
     body::Body,
     http::{Request, StatusCode, header},
 };
-use common::{API, HOST, band::Band, refused, until};
+use common::{API, HOST, band::Band, refused, silence, until};
 use serde_json::{Value, json};
 use tower::ServiceExt;
-
-/// A second of silence, as WAV.
-fn silence(sample: u8) -> Vec<u8> {
-    let data = vec![sample; 8000];
-    let mut wav = b"RIFF".to_vec();
-    wav.extend(u32::try_from(36 + data.len()).unwrap().to_le_bytes());
-    wav.extend(b"WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data");
-    wav.extend(u32::try_from(data.len()).unwrap().to_le_bytes());
-    wav.extend(data);
-    wav
-}
 
 async fn ask(band: &Band, method: &str, path: &str, name: &str, range: &str, body: Vec<u8>) -> (StatusCode, Value) {
     let (status, _, bytes) = heard(band, method, path, name, range, body).await;
