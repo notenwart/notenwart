@@ -5,7 +5,7 @@
 notenwart: self-hosted sheet music library for choirs, orchestras, bands and music schools. Free software under
 **AGPL-3.0-or-later**, except `api/` (the OpenAPI description), which is **MIT**. GitHub organization `notenwart`,
 repository `notenwart`. A project of falkOSS – Falcon Lake Open Source Software gUG (haftungsbeschränkt) i. G.
-**Built on kernoid and aktujo since 0.2.0:** `docs/rfc/0001-on-kernoid-and-aktujo.md` has the design, the phases and the list
+**Built on kernoid and aktujo since 0.2.0:** `docs/rfc/0002-on-one-device.md` is about `notenwart local`; `docs/rfc/0001-on-kernoid-and-aktujo.md` has the design, the phases and the list
 of what 0.1.0 had and is still missing – read it before any work and keep it up to date.
 
 ## Working rules
@@ -38,7 +38,8 @@ of what 0.1.0 had and is still missing – read it before any work and keep it u
 - **Never delete (your own actions):** move files to `_to_delete/` (git-ignored) instead.
 - **Verified before claimed:** mark what can't be verified as `OPEN` in code/docs.
 - **After every change:** the checks in `docs/contributing.md`. Commit only when green. The server's tests need
-  `NOTENWART_TEST_POSTGRES`. After SQL changes `cargo sqlx prepare` in `crates/notenwart-store`; commit its `.sqlx/`.
+  `NOTENWART_TEST_POSTGRES`. Every query has a test on both databases
+  (`tests/both.rs`), and a migration goes into both folders. After SQL changes `cargo sqlx prepare` in `crates/notenwart-store`; commit its `.sqlx/`.
 - **Commits:** signed off (`git commit -s`, DCO). Push only after asking the maintainer.
 - **Dependencies:** own code first; every direct one has its reason in `dependencies.toml`. Open ranges in
   `[workspace.dependencies]`; what `Cargo.lock` has is at least 14 days old (`scripts/check-age.py`), a security fix may be
@@ -57,10 +58,11 @@ dependencies.toml        why each direct dependency from outside the falkOSS sta
 crates/notenwart-core/   role.rs, instruments.rs (built-in ones, en/de/pl), import.rs (the plan of an import), works.rs (what is
                          accepted about works and parts), sharing.rs (who plays from which part), pdf.rs,
                          recognition.rs (what the lines on a page say: title, names, part)
-crates/notenwart-store/  migrations/ (schema notenwart, for all phases), libraries.rs, works.rs (with sources and parts),
+crates/notenwart-store/  db.rs (PostgreSQL or SQLite, `ask!`), migrations/ (schema notenwart, for all phases), migrations-sqlite/ and sqlite.rs,
+                         device.rs (one device: RFC 0002), moving.rs (a library as rows), libraries.rs, works.rs (with sources and parts),
                          ensembles.rs, instruments.rs, sharing.rs (who sees which part), privacy.rs (export and erasure of
                          a person); .sqlx/
-crates/notenwart-service/ library.rs (status, setting up), people.rs, import.rs, works.rs, catalogue.rs
+crates/notenwart-service/ place.rs (a server or one device), moving.rs (a library as a file), library.rs (status, setting up), people.rs, import.rs, works.rs, catalogue.rs
                          (instruments), ensembles.rs, documents.rs (PDFs as documents of aktujo), sharing.rs (the
                          jobs: groups and audiences in aktujo in step with the tables, the bin), pictures.rs (pages
                          as pictures: the only place that knows what draws them), recognition.rs (first pages, the parts in
@@ -72,7 +74,7 @@ crates/notenwart-tui/    client.rs (sign-in, requests), console.rs (state, keys,
                          texts.rs (English, German, Polish; a test compares it with the web app's), theme.rs, clean.rs (what a server
                          says does not steer the terminal)
 crates/notenwart-web/    the web app's build in web/ (git-ignored), its headers
-crates/notenwart/        lib.rs (kernoid, aktujo and notenwart put together), settings.rs ([notenwart] beside aktujo's), health.rs, main.rs (serve, set-up, tui, healthcheck, openapi, licenses),
+crates/notenwart/        local/ (notenwart on one device: folder and key, what an app and the program say to each other), lib.rs (kernoid, aktujo and notenwart put together), settings.rs ([notenwart] beside aktujo's), health.rs, main.rs (serve, local, set-up, tui, healthcheck, openapi, licenses),
                          tests/ (the whole server against PostgreSQL; size.rs measures large libraries)
 web/                     Vite + Svelte 5; src/App.svelte (shell), src/routes.ts, src/pages/, src/lib/
   src/lib/router.svelte.ts  page, goto, at() – the app is at /notenwart/, so every own path goes through at()

@@ -35,6 +35,10 @@ Poniżej sekcja *Ten serwer* podaje wersję, czy wysyłana jest poczta, maksymal
 
 ![Strona System z krokami konfiguracji]({{ '/assets/screenshots/system-en.png' | relative_url }})
 
+**Biblioteka z pojedynczego komputera:** kto zaczął pracę z notenwart na
+[własnym komputerze]({{ '/pl/wlasny-komputer/' | relative_url }}), przekazuje ci wyeksportowany plik; *Ustawienia* → *Importuj
+bibliotekę* wczytuje go, dopóki nie ma tu jeszcze utworów ani zespołów.
+
 **Zdjęcia osób:** w sekcji *Ustawienia* decydujesz, czy prowadzący i bibliotekarze widzą zdjęcia wybrane przez użytkowników
 na ich kontach. Warto to rozważyć, jeśli w organizacji jest wiele osób niepełnoletnich.
 

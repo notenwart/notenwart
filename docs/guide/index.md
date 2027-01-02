@@ -28,4 +28,6 @@ besides. Leaders see the works of the ensembles they lead in full, and nothing e
 
 Members never see who else is in the library.
 
+**For yourself alone**, notenwart runs [on one computer]({{ '/guide/local/' | relative_url }}), without a server.
+
 **Everything is in the browser.** People, ensembles and works are [in the terminal]({{ '/guide/terminal/' | relative_url }}) too.

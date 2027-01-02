@@ -32,6 +32,9 @@ Below that, *This server* says the version, whether mail is sent, how large a fi
 
 ![The page System with the steps of setting up]({{ '/assets/screenshots/system-en.png' | relative_url }})
 
+**A library from one computer:** whoever began with notenwart on their [own computer]({{ '/guide/local/' | relative_url }}) gives you its
+file; *Settings* → *Import a library* reads it in, as long as there are no works and ensembles here.
+
 **Pictures of people:** under *Settings* you decide whether leaders and the library staff see the pictures people chose for
 their accounts. Think about it if many are minors.
 

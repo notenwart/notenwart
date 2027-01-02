@@ -34,6 +34,8 @@ einzelne Stimmen geben. Leitungen sehen die Werke ihrer Ensembles vollständig, 
 
 Mitglieder sehen nie, wer sonst in der Bibliothek ist.
 
+**Nur für dich** läuft notenwart [auf dem eigenen Rechner]({{ '/de/eigener-rechner/' | relative_url }}), ohne Server.
+
 **Alles geht im Browser.** Personen, Ensembles und Werke gibt es auch [im Terminal]({{ '/de/terminal/' | relative_url }}).
 
 Wie man einen Server betreibt, steht auf Englisch unter [Running a server]({{ '/operations/' | relative_url }}).

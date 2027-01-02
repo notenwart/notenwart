@@ -111,7 +111,9 @@
 	{#if busy}
 		<progress value={share} aria-label={t('Import a library')}></progress>
 	{:else}
-		<button class="primary" onclick={start}>{t('Import')}</button>
+		<button class="primary" onclick={start} {@attach (button) => button.scrollIntoView({ block: 'nearest' })}>
+			{t('Import')}
+		</button>
 	{/if}
 {/if}
 

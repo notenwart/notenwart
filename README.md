@@ -24,7 +24,14 @@ A project of [falkOSS](https://falkoss.org).
 
 ## Running it
 
-With Docker, in the folder [`deploy/`](deploy/):
+**For yourself, on your own computer** – no server, no database, no account ([guide](docs/guide/local.md)):
+
+```sh
+cargo install --locked notenwart
+notenwart local
+```
+
+**For an ensemble or a school**, on a server with Docker, in the folder [`deploy/`](deploy/):
 
 ```sh
 cp env.example .env             # fill in every value; it says how
@@ -41,12 +48,12 @@ the [user guide](docs/guide/index.md), [auf Deutsch](docs/de/index.md). To build
 | Path | What |
 |---|---|
 | `crates/notenwart-core/` | The domain without I/O: roles, built-in instruments, the import of people, works and parts, PDF pages |
-| `crates/notenwart-store/` | notenwart's own tables in PostgreSQL and every SQL query on them |
+| `crates/notenwart-store/` | notenwart's own tables, in PostgreSQL or SQLite, and every SQL query on them |
 | `crates/notenwart-service/` | Every command and query, with the caller's role checked |
 | `crates/notenwart-api/` | The HTTP API under `/notenwart/api/v1` |
 | `crates/notenwart-web/` | The built web app, in the binary |
 | `crates/notenwart-tui/` | The terminal interface, a client of the API |
-| `crates/notenwart/` | The program: `serve`, `set-up`, `tui`, `healthcheck`, `openapi`, `licenses` |
+| `crates/notenwart/` | The program: `serve`, `local`, `set-up`, `tui`, `healthcheck`, `openapi`, `licenses` |
 | `web/` | The web app's source (Vite, Svelte 5, TypeScript) |
 | `api/openapi.json` | The description of the API, written by `notenwart openapi` – **MIT-licensed**, the base for every client |
 | `deploy/` | Docker Compose, settings to start from, backup and restore |

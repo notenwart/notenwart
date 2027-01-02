@@ -6,6 +6,11 @@ that section into the version's.
 
 ## [Unreleased]
 
+- **On one computer, without a server:** `notenwart local` runs a library for one person, without Docker, PostgreSQL, settings or
+  an account. It shows a link that opens the web app on this computer; nothing else gets an answer. Tables and files are encrypted,
+  with the key in the key store of the system ([guide](https://notenwart.dev/guide/local/)).
+- **A library can move:** *Settings* → *Export the library* on one computer gives everything as one file, which is also the
+  backup; *Import a library* reads it in on a server or another computer, into a library without works and ensembles.
 - The container image's tag `latest` is the newest release; it had stayed at 0.1.0.
 
 ## [0.2.2] – 2027-01-01

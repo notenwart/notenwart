@@ -13,7 +13,8 @@ and given to ensembles; everyone sees the parts they play – on a phone, a tabl
 {: .fs-5 .fw-300 }
 
 Works, parts and ensembles, programmes with a running order, markings of one's own and for everyone, recordings to practise with,
-loans of printed parts, guest links for substitutes. All of it is in the one program, for every server.
+loans of printed parts, guest links for substitutes. All of it is in the one program, for every server – and for
+one person [on their own computer]({{ '/guide/local/' | relative_url }}), without one.
 
 [Handbuch auf Deutsch]({{ '/de/' | relative_url }}){: .btn } [Podręcznik po polsku]({{ '/pl/' | relative_url }}){: .btn } [User guide]({{ '/guide/' | relative_url }}){: .btn }
 

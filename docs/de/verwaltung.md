@@ -35,6 +35,10 @@ Bibliothek ist.
 
 ![Die Seite System mit den Schritten der Einrichtung]({{ '/assets/screenshots/system-de.png' | relative_url }})
 
+**Eine Bibliothek von einem einzelnen Rechner:** Wer mit notenwart auf dem
+[eigenen Rechner]({{ '/de/eigener-rechner/' | relative_url }}) angefangen hat, gibt dir die exportierte Datei; *Einstellungen* →
+*Bibliothek importieren* liest sie ein, solange es hier noch keine Werke und Ensembles gibt.
+
 **Bilder von Personen:** Unter *Einstellungen* entscheidest du, ob Leitungen und die Notenverwaltung die Bilder sehen, die Personen
 für ihr Konto gewählt haben. Denk darüber nach, wenn viele minderjährig sind.
 

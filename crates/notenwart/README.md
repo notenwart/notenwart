@@ -5,10 +5,16 @@ The program `notenwart`: the library's web app and its API, with kernoid (accoun
 Part of **notenwart** – sheet music for choirs, orchestras, bands and music schools: a self-hosted library in one program.
 A [falkOSS](https://falkoss.org) project: everything included, no telemetry.
 
-It needs PostgreSQL 18 and a settings file, which [Running a server](https://notenwart.dev/operations/) explains:
+For one person on their own computer it needs nothing else ([guide](https://notenwart.dev/guide/local/)):
 
 ```sh
 cargo install --locked notenwart
+notenwart local
+```
+
+A server needs PostgreSQL 18 and a settings file, which [Running a server](https://notenwart.dev/operations/) explains:
+
+```sh
 notenwart set-up --organisation "Town Band" --administrator anna@example.org
 notenwart serve
 ```

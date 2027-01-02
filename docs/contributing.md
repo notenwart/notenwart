@@ -31,7 +31,7 @@ Each layer uses only the ones below it:
 | Crate | What |
 |---|---|
 | `notenwart-core` | The domain without I/O: roles, built-in instruments, the plan of an import, PDF pages |
-| `notenwart-store` | notenwart's tables (`migrations/`) and every SQL query on them, one function each |
+| `notenwart-store` | notenwart's tables (`migrations/` for PostgreSQL, `migrations-sqlite/` for one device) and every SQL query on them, one function each |
 | `notenwart-service` | Every command and query: takes the caller, checks the role, answers with plain data or an error; no HTTP |
 | `notenwart-api` | The HTTP API (axum): takes the request apart, calls the service, turns the answer into HTTP |
 | `notenwart-web` | The built web app and its Content-Security-Policy |
@@ -53,8 +53,12 @@ pnpm --dir web build
 python3 scripts/licenses.py --check     # after the build; without --check it writes the files anew
 ```
 
+**Two databases.** A query is one text for PostgreSQL and SQLite (`ask!` in `db.rs`); where they differ, SQLite's own stands beside it.
+The compiler checks PostgreSQL's; SQLite's is checked only when it runs, so every query has a test that runs on both:
+`crates/notenwart-store/tests/both.rs`, and `everywhere` in `crates/notenwart/tests/`. A new migration goes into both folders.
+
 The tests of the server need a PostgreSQL in which they may make databases and roles; without it they do nothing and
-say so. Each makes its own database:
+say so, or run on a device alone. Each makes its own database:
 
 ```sh
 export NOTENWART_TEST_POSTGRES=postgres://postgres@127.0.0.1:5432/postgres

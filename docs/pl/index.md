@@ -34,6 +34,8 @@ Prowadzący widzą utwory swoich zespołów w całości, a z reszty biblioteki n
 
 Członkowie nigdy nie widzą, kto jeszcze jest w bibliotece.
 
+**Tylko dla siebie** możesz uruchomić notenwart [na własnym komputerze]({{ '/pl/wlasny-komputer/' | relative_url }}), bez serwera.
+
 **Wszystko działa w przeglądarce.** Osoby, zespoły i utwory są dostępne także [w terminalu]({{ '/pl/terminal/' | relative_url }}).
 
 Jak uruchomić własny serwer, opisuje po angielsku strona [Running a server]({{ '/operations/' | relative_url }}).
