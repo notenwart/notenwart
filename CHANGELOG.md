@@ -9,6 +9,11 @@ that section into the version's.
 - **On one computer, without a server:** `notenwart local` runs a library for one person, without Docker, PostgreSQL, settings or
   an account. It shows a link that opens the web app on this computer; nothing else gets an answer. Tables and files are encrypted,
   with the key in the key store of the system ([guide](https://notenwart.dev/guide/local/)).
+- **Packages to download** for macOS (Apple silicon), Windows (x86-64) and Linux (x86-64, ARM64), each with a checksum and a signed
+  statement of where it was built. Apple and Microsoft have not signed them: both systems warn at the first start.
+  `notenwart tui` does not run on Windows yet.
+- On one computer, notenwart copies its tables before a newer version changes them, encrypted as they are; the newest three
+  copies stay.
 - **A library can move:** *Settings* → *Export the library* on one computer gives everything as one file, which is also the
   backup; *Import a library* reads it in on a server or another computer, into a library without works and ensembles.
 - The container image's tag `latest` is the newest release; it had stayed at 0.1.0.

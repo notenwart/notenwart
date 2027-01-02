@@ -69,6 +69,10 @@ export NOTENWART_TEST_POSTGRES=postgres://postgres@127.0.0.1:5432/postgres
 `rehearse.py` works with any new server on this machine. After a change to `deploy/*.sh` try both ways without the image, too:
 the scripts run under BusyBox there, whose tools take less than others.
 
+**The program of a package** is tried where it was built: `scripts/local-check.py target/release/notenwart` starts it as an app
+does, with an invented library, and works with every build. Nothing here runs Windows but CI, which runs the tests there without
+PostgreSQL.
+
 ## Rules
 
 - **English** in the repository – code, comments, docs, commits. The UI's source strings are English and translated in
@@ -103,12 +107,14 @@ git commit -s
 ## Releases
 
 Raise the version in `Cargo.toml`, `web/package.json` and the image in `deploy/` and `docs/`, write `api/openapi.json`
-again (it carries the version), turn `[Unreleased]` in `CHANGELOG.md` into the version's section with its date – the day
-of the tag, so set it last –, and check with `scripts/release-check.sh X.Y.Z`. A tag `vX.Y.Z` on a commit of `main`
-starts the release: it builds and tries the container image and waits for a maintainer's approval before anything is
-published: every crate on crates.io, the container image, the release on GitHub. Try the crates before with `cargo
-publish --workspace --dry-run --allow-dirty`, after `pnpm --dir web build` – `notenwart-web` is packed with the web app in it. A new
-crate needs its placeholder on crates.io first (falkoss/starterpack, `docs/setup.md`).
+again (it carries the version), turn `[Unreleased]` in `CHANGELOG.md` into the version's section with its date – the
+day of the tag, so set it last –, and check with `scripts/release-check.sh X.Y.Z`. A tag `vX.Y.Z` on a commit of
+`main` starts the release: it builds and tries the container image and the packages with the program, and waits for a
+maintainer's approval before anything is published: every crate on crates.io, the container image, the release on
+GitHub with the packages, their checksums and a statement of where they were built (`gh attestation verify`). A tag
+cannot be moved: start `binaries.yml` and `image.yml` by hand before it. Try the crates before with `cargo publish
+--workspace --dry-run --allow-dirty`, after `pnpm --dir web build` – `notenwart-web` is packed with the web app in it.
+A new crate needs its placeholder on crates.io first (falkoss/starterpack, `docs/setup.md`).
 
 ## This documentation
 

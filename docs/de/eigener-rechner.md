@@ -14,12 +14,17 @@ Eintragungen sind wie auf einem Server. Was andere Menschen braucht, fehlt: Pers
 
 ## Starten
 
-Solange es keine Pakete zum Herunterladen gibt, wird das Programm mit [Rust](https://rustup.rs) und CMake gebaut:
+Zu jeder [Version](https://github.com/notenwart/notenwart/releases/latest) gibt es das Programm als Paket: für Macs mit
+Apple-Chip (`aarch64-apple-darwin`), für Windows (`x86_64-pc-windows-msvc`) und für Linux (`x86_64` und `aarch64`). Entpacke es, öffne
+ein Terminal in dem Ordner und starte es:
 
 ```sh
-cargo install --locked notenwart
-notenwart local
+./notenwart local
 ```
+
+Die Pakete sind noch nicht von Apple oder Microsoft signiert; deshalb warnen Mac und Windows beim ersten Start vor dem Programm oder
+lehnen es ab. Woher es stammt, lässt sich mit GitHubs `gh` prüfen: `gh attestation verify <Paket> --repo notenwart/notenwart`. Mit
+[Rust](https://rustup.rs) und CMake lässt sich das Programm auch selbst bauen: `cargo install --locked notenwart`.
 
 Es zeigt einen **Link**. Öffne ihn in einem Browser auf demselben Rechner; er gilt einmal und zehn Minuten lang, und die
 Eingabetaste zeigt einen neuen. Gib der Bibliothek dann einen Namen und wähle die Sprache ihrer Instrumente. *Strg+C* beendet das
@@ -40,6 +45,10 @@ dem Link geöffnet wurde.
 
 **Ohne den Schlüssel kann niemand den Ordner öffnen.** Eine Kopie des Ordners allein ist deshalb keine Sicherung: Exportiere die
 Bibliothek.
+
+Muss ein neueres notenwart seine Tabellen umstellen, legt es vorher im Ordner `copies` eine Kopie davon ab, verschlüsselt wie das
+Original; die neuesten drei bleiben. Reicht der Platz dafür nicht, ändert es nichts und sagt es. Die Kopien sind für den Fall, dass
+bei einem Update etwas schiefgeht, und enthalten weder PDFs noch Aufnahmen.
 
 ## Sichern und umziehen
 

@@ -13,12 +13,17 @@ server. What takes other people is not there: adding people, guest links, notice
 
 ## Starting
 
-Until there are packages to download, the program is built with [Rust](https://rustup.rs) and CMake:
+Each [release](https://github.com/notenwart/notenwart/releases/latest) has the program as a package: for Macs with Apple silicon
+(`aarch64-apple-darwin`), for Windows (`x86_64-pc-windows-msvc`) and for Linux (`x86_64` and `aarch64`). Unpack it, open a terminal
+in the folder, and start it:
 
 ```sh
-cargo install --locked notenwart
-notenwart local
+./notenwart local
 ```
+
+The packages are not signed by Apple or Microsoft yet, so a Mac and Windows warn of the program or refuse it the first time. Where it
+comes from can be checked with GitHub's `gh`: `gh attestation verify <package> --repo notenwart/notenwart`. With
+[Rust](https://rustup.rs) and CMake the program can also be built: `cargo install --locked notenwart`.
 
 It shows a **link**. Open it in a browser of the same computer; it works once and within ten minutes, and *Enter* shows a new one.
 Then give the library a name and the language of its instruments. *Ctrl+C* ends the program, and a new start brings a new link.
@@ -36,6 +41,10 @@ In one folder on this computer, which the program names at the start. Everything
 of the system (the keychain on a Mac). Only this computer gets an answer, and there only a browser opened with the link.
 
 **Without the key the folder cannot be opened**, by nobody. A copy of the folder alone is no backup: export the library.
+
+When a newer notenwart has to change its tables, it first keeps a copy of them in the folder `copies`, encrypted as they are; the
+newest three stay. If there is no room for that, it changes nothing and says so. The copies are for a mishap with an update and hold
+neither PDFs nor recordings.
 
 ## Backup and moving
 

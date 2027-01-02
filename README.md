@@ -25,10 +25,10 @@ A project of [falkOSS](https://falkoss.org).
 ## Running it
 
 **For yourself, on your own computer** – no server, no database, no account ([guide](docs/guide/local.md)):
+unpack the package of the [latest release](https://github.com/notenwart/notenwart/releases/latest) for macOS, Windows or Linux, and in it:
 
 ```sh
-cargo install --locked notenwart
-notenwart local
+./notenwart local
 ```
 
 **For an ensemble or a school**, on a server with Docker, in the folder [`deploy/`](deploy/):

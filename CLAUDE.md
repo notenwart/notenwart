@@ -83,6 +83,7 @@ api/openapi.json         API description, written by `notenwart openapi` (MIT); 
 Dockerfile               the image: web app, program, licences; tried by scripts/image-check.sh in .github/workflows/image.yml
 deploy/                  compose.yaml with server.toml, env.example, Caddyfile, postgres-init.sh; backup.sh and restore.sh (POSIX sh,
                          run under BusyBox in the image); notenwart.toml: settings to start from without containers
+scripts/local-check.py   tries a built program as a library on one computer, as .github/workflows/binaries.yml does with each package
 scripts/rehearse.py      fills a new server with an invented library and compares what everyone gets later
 docs/                    the site for notenwart.dev (Jekyll + Just the Docs); guide/ and de/ the user guide, rfc/ the design decisions
 CHANGELOG.md             a line under [Unreleased] for every user-visible change

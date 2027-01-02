@@ -14,12 +14,18 @@ ma tego, co wymaga innych osób: dodawania osób, linków dla gości i powiadomi
 
 ## Uruchomienie
 
-Dopóki nie ma pakietów do pobrania, program buduje się za pomocą [Rusta](https://rustup.rs) i CMake:
+Do każdego [wydania](https://github.com/notenwart/notenwart/releases/latest) dołączony jest program w postaci pakietu: dla
+komputerów Mac z procesorem Apple (`aarch64-apple-darwin`), dla Windows (`x86_64-pc-windows-msvc`) i dla Linuksa (`x86_64` i
+`aarch64`). Rozpakuj go, otwórz terminal w tym folderze i uruchom program:
 
 ```sh
-cargo install --locked notenwart
-notenwart local
+./notenwart local
 ```
+
+Pakiety nie są jeszcze podpisane przez Apple ani Microsoft, dlatego przy pierwszym uruchomieniu Mac i Windows ostrzegają przed
+programem albo go blokują. Pochodzenie pakietu można sprawdzić narzędziem `gh` od GitHuba:
+`gh attestation verify <pakiet> --repo notenwart/notenwart`. Program można też zbudować samodzielnie za pomocą
+[Rusta](https://rustup.rs) i CMake: `cargo install --locked notenwart`.
 
 Program pokazuje **link**. Otwórz go w przeglądarce na tym samym komputerze; działa raz i przez dziesięć minut, a klawisz *Enter*
 pokazuje nowy. Następnie nadaj bibliotece nazwę i wybierz język instrumentów. *Ctrl+C* kończy program, a przy następnym uruchomieniu
@@ -39,6 +45,10 @@ magazynie kluczy systemu (na Macu w pęku kluczy). Odpowiedź dostaje tylko ten 
 pomocą linku.
 
 **Bez klucza nikt nie otworzy folderu.** Sama kopia folderu nie jest więc kopią zapasową: wyeksportuj bibliotekę.
+
+Gdy nowsza wersja notenwart musi zmienić swoje tabele, najpierw zapisuje ich kopię w folderze `copies`, zaszyfrowaną tak jak oryginał;
+pozostają trzy najnowsze. Jeśli brakuje na to miejsca, niczego nie zmienia i o tym informuje. Kopie są na wypadek problemów z
+aktualizacją i nie zawierają plików PDF ani nagrań.
 
 ## Kopia zapasowa i przenoszenie
 
