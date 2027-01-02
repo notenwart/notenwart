@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // German translations by English source string (see index.svelte.ts).
 export const de: Record<string, string> = {
+	'This is for a library with other people, on a server.': 'Das gibt es nur in einer Bibliothek mit anderen Personen, auf einem Server.',
+	'notenwart does not run any more. Start it again on this computer.': 'notenwart läuft nicht mehr. Starte es auf diesem Computer noch einmal.',
+	'This library is on this computer': 'Diese Bibliothek liegt auf diesem Computer',
+	'It opens with a link that works once: from the app, or from where notenwart was started.': 'Sie öffnet sich mit einem Link, der einmal gilt: aus der App oder von dort, wo notenwart gestartet wurde.',
+	'It stays on this computer. No account, no server.': 'Sie bleibt auf diesem Computer. Kein Konto, kein Server.',
+	'Shown at the top of every page.': 'Steht oben auf jeder Seite.',
+	'None of its works has parts yet.': 'Keines der Werke hat schon Stimmen.',
+	'Delete the ensemble “{name}”? Its works stay.': 'Ensemble „{name}“ löschen? Die Werke bleiben.',
 	'Colours: as on this device': 'Farben: wie auf diesem Gerät',
 	'Colours: light': 'Farben: hell',
 	'Colours: dark': 'Farben: dunkel',

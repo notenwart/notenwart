@@ -17,7 +17,7 @@
 	import MemberRow from '#lib/components/MemberRow.svelte';
 	import ProgrammeCard from '#lib/components/ProgrammeCard.svelte';
 	import SingleParts from '#lib/components/SingleParts.svelte';
-	import { isStaff, readsLibrary, session } from '#lib/session.svelte.js';
+	import { isLocal, isStaff, readsLibrary, session } from '#lib/session.svelte.js';
 	import { plural, t } from '#lib/i18n/index.svelte.js';
 	import { confirm } from '#lib/dialog.svelte.js';
 	import Select from '#lib/components/Select.svelte';
@@ -45,7 +45,7 @@
 		});
 		if (!data) return (error = message(failure));
 		detail = data;
-		if (!data.ensemble.manages) return;
+		if (!data.ensemble.manages || isLocal()) return;
 		const answer = await api.GET('/notenwart/api/v1/ensembles/{ensemble}/candidates', {
 			params: { path: { ensemble: id } }
 		});
@@ -94,7 +94,9 @@
 		if (
 			!ensemble ||
 			!(await confirm({
-				title: t('Delete the ensemble “{name}”? Works and people stay.', { name: ensemble.name }),
+				title: isLocal()
+					? t('Delete the ensemble “{name}”? Its works stay.', { name: ensemble.name })
+					: t('Delete the ensemble “{name}”? Works and people stay.', { name: ensemble.name }),
 				confirm: t('Delete'),
 				danger: true
 			}))
@@ -282,7 +284,7 @@
 		{/if}
 	</section>
 
-	{#if ensemble.manages}
+	{#if ensemble.manages && !isLocal()}
 		<section>
 			<h2>{t('Members')}</h2>
 			<table>

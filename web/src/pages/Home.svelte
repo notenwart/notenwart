@@ -14,7 +14,7 @@
 	import * as kept from '#lib/kept.js';
 	import { open } from '#lib/setup.js';
 	import { by, choose, offline } from '#lib/offline.svelte.js';
-	import { isStaff, readsLibrary, roleNames, session } from '#lib/session.svelte.js';
+	import { isLocal, isStaff, readsLibrary, roleNames, session } from '#lib/session.svelte.js';
 
 	const library = $derived(session.status?.library);
 	let music = $state<MyEnsemble[] | null>(null);
@@ -40,7 +40,7 @@
 			[music, error] = [data, ''];
 			loans = (await api.GET('/notenwart/api/v1/music/loans')).data ?? [];
 			if (!staff) return;
-			if (library?.role === 'admin') {
+			if (library?.role === 'admin' && !isLocal()) {
 				left = open((await api.GET('/notenwart/api/v1/system')).data?.steps ?? []).length;
 			}
 			const all = await api.GET('/notenwart/api/v1/ensembles');
@@ -75,7 +75,7 @@
 
 {#if library}
 	<h1>{t('My music')}</h1>
-	<p class="muted">{library.name} · {t(roleNames[library.role])}</p>
+	<p class="muted">{library.name}{isLocal() ? '' : ` · ${t(roleNames[library.role])}`}</p>
 	{#if error}
 		<p class="error">{error}</p>
 	{:else if music === null}
@@ -127,7 +127,7 @@
 						{ensemble.name}
 					</a>
 				</h2>
-				{#if works.length && !session.offline}
+				{#if works.length && !session.offline && !isLocal()}
 					<label class="keep">
 						<input
 							type="checkbox"
@@ -151,13 +151,15 @@
 				{:else}
 					<p class="muted">
 						{ensemble.works
-							? t('None of its works has a part for you yet. Who leads the ensemble says what you play.')
+							? isLocal()
+								? t('None of its works has parts yet.')
+								: t('None of its works has a part for you yet. Who leads the ensemble says what you play.')
 							: t('No works yet.')}
 					</p>
 				{/if}
 			</section>
 		{:else}
-			<p class="muted">{t('You are not in an ensemble yet.')}</p>
+			<p class="muted">{isLocal() ? t('No ensembles yet.') : t('You are not in an ensemble yet.')}</p>
 		{/each}
 		{#if others.length}
 			<h2>{music.length ? t('Other ensembles') : t('Ensembles')}</h2>

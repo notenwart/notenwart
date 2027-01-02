@@ -6,7 +6,7 @@
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { libraryLogo } from '#lib/looks.js';
 	import { forgetPictures } from '#lib/pictures.svelte.js';
-	import { loadSession, session } from '#lib/session.svelte.js';
+	import { isLocal, loadSession, session } from '#lib/session.svelte.js';
 	import PictureField from '#lib/components/PictureField.svelte';
 
 	const library = $derived(session.status?.library);
@@ -29,7 +29,9 @@
 	<p class="muted">{t('Only admins change the settings.')}</p>
 {:else}
 	<h2>{t('Logo')}</h2>
-	<p class="muted">{t('Shown at the top of every page, to everyone in the library.')}</p>
+	<p class="muted">
+		{isLocal() ? t('Shown at the top of every page.') : t('Shown at the top of every page, to everyone in the library.')}
+	</p>
 	<PictureField
 		name={library.name}
 		url={libraryLogo(library)}
@@ -37,6 +39,7 @@
 		onchange={loadSession}
 	/>
 
+	{#if !isLocal()}
 	<h2>{t('Pictures of people')}</h2>
 	<label class="switch">
 		<input
@@ -52,6 +55,7 @@
 			'Members never see who else is in the library. Leaders and the staff see these pictures next to names; without them everyone has initials.'
 		)}
 	</p>
+	{/if}
 {/if}
 
 <style>

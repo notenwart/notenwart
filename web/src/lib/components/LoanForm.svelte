@@ -4,6 +4,7 @@
 	import { api, message, type Person } from '#lib/api/index.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { notify } from '#lib/dialog.svelte.js';
+	import { isLocal } from '#lib/session.svelte.js';
 	import Autocomplete from './Autocomplete.svelte';
 	import Select from './Select.svelte';
 
@@ -20,7 +21,9 @@
 	const OTHER = 'other';
 	let item = $state('');
 	let quantity = $state(1);
-	let borrower = $state('');
+	/** On one's own computer nobody else is in the library: whoever borrows is a name. */
+	const first = isLocal() ? OTHER : '';
+	let borrower = $state(first);
 	let borrowerName = $state('');
 	let dueOn = $state('');
 	let busy = $state(false);
@@ -47,7 +50,8 @@
 		if (error) return notify(message(error), 'error');
 		item = '';
 		quantity = 1;
-		borrower = borrowerName = dueOn = '';
+		borrowerName = dueOn = '';
+		borrower = first;
 		onlent();
 	}
 </script>
@@ -61,10 +65,12 @@
 		{t('Copies')}
 		<input type="number" min="1" max="999" bind:value={quantity} />
 	</label>
-	<label>
-		{t('To')}
-		<Select bind:value={borrower} label={t('Borrower')} placeholder={t('Person …')} {options} />
-	</label>
+	{#if !isLocal()}
+		<label>
+			{t('To')}
+			<Select bind:value={borrower} label={t('Borrower')} placeholder={t('Person …')} {options} />
+		</label>
+	{/if}
 	{#if borrower === OTHER}
 		<label>
 			{t('Name')}

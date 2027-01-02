@@ -3,7 +3,7 @@
 	import { api, message, type Language } from '#lib/api/index.js';
 	import { i18n, locales, t } from '#lib/i18n/index.svelte.js';
 	import { at, goto } from '#lib/router.svelte.js';
-	import { loadSession } from '#lib/session.svelte.js';
+	import { isLocal, loadSession } from '#lib/session.svelte.js';
 
 	let name = $state('');
 	let language = $state<Language>(i18n.locale);
@@ -21,12 +21,16 @@
 			return;
 		}
 		await loadSession();
-		await goto(at('/people'), { replaceState: true });
+		await goto(at(isLocal() ? '/works' : '/people'), { replaceState: true });
 	}
 </script>
 
 <h1>{t('Set up the library')}</h1>
-<p>{t('Your organisation gets one library. You become its first admin and add everyone else next.')}</p>
+<p>
+	{isLocal()
+		? t('It stays on this computer. No account, no server.')
+		: t('Your organisation gets one library. You become its first admin and add everyone else next.')}
+</p>
 
 <form onsubmit={submit}>
 	<label>

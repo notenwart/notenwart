@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Polish UI strings. Keys are the English source strings; missing keys fall back to English.
 export const pl: Record<string, string> = {
+	'This is for a library with other people, on a server.': 'To jest dostępne tylko w bibliotece z innymi osobami, na serwerze.',
+	'notenwart does not run any more. Start it again on this computer.': 'notenwart już nie działa. Uruchom go ponownie na tym komputerze.',
+	'This library is on this computer': 'Ta biblioteka jest na tym komputerze',
+	'It opens with a link that works once: from the app, or from where notenwart was started.': 'Otwiera się jednorazowym linkiem: z aplikacji lub z miejsca, w którym uruchomiono notenwart.',
+	'It stays on this computer. No account, no server.': 'Pozostaje na tym komputerze. Bez konta, bez serwera.',
+	'Shown at the top of every page.': 'Widoczne na górze każdej strony.',
+	'None of its works has parts yet.': 'Żaden z utworów nie ma jeszcze głosów.',
+	'Delete the ensemble “{name}”? Its works stay.': 'Usunąć zespół „{name}”? Utwory pozostaną.',
 	'Colours: as on this device': 'Kolory: jak na tym urządzeniu',
 	'Colours: light': 'Kolory: jasne',
 	'Colours: dark': 'Kolory: ciemne',

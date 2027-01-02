@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { at, goto } from '#lib/router.svelte.js';
 	import { api, message, type Ensemble } from '#lib/api/index.js';
-	import { isStaff, session } from '#lib/session.svelte.js';
+	import { isLocal, isStaff, session } from '#lib/session.svelte.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { ensembleLogo } from '#lib/looks.js';
 	import Look from '#lib/components/Look.svelte';
@@ -16,7 +16,7 @@
 	const columns = $derived<Column<Ensemble>[]>([
 		{ id: 'name', label: t('Name'), value: (e) => e.name },
 		{ id: 'description', label: t('Description'), value: (e) => e.description, wide: true },
-		{ id: 'members', label: t('Members'), value: (e) => e.members, align: 'right' },
+		...(isLocal() ? [] : [{ id: 'members', label: t('Members'), value: (e: Ensemble) => e.members, align: 'right' as const }]),
 		{ id: 'works', label: t('Works'), value: (e) => e.works, align: 'right' }
 	]);
 

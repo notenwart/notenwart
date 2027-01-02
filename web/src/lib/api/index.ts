@@ -19,16 +19,37 @@ export function signIn() {
 	location.assign(`/login/account?next=${next}`);
 }
 
+/** What to do when `notenwart local` takes this browser for nobody: it has no page to sign in at. */
+let closed = () => {};
+export function onClosed(tell: () => void) {
+	closed = tell;
+}
+
 // An expired or revoked session: sign in again. What was kept for playing offline is removed before; it comes back for
 // the same account.
 api.use({
-	onResponse({ response }) {
-		if (response.status === 401)
-			void wipe(false)
-				.catch(() => {})
-				.then(signIn);
+	async onResponse({ response }) {
+		if (response.status !== 401) return;
+		const answer = (await response.clone().json().catch(() => null)) as { code?: string } | null;
+		if (answer?.code === 'local_closed') return closed();
+		void wipe(false)
+			.catch(() => {})
+			.then(signIn);
 	}
 });
+
+/** Opens `notenwart local` in this browser, if the address has the code of one of its links; then it has it no more. */
+export async function openLocal() {
+	const code = new URLSearchParams(location.hash.slice(1)).get('open');
+	if (!code) return;
+	history.replaceState(history.state, '', location.pathname + location.search);
+	// Without an answer, or with an old code, the next request says so.
+	await fetch(`${API}/local/open`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({ code })
+	}).catch(() => null);
+}
 
 /** Ends the session at the server; true if it did. */
 export async function endSession(): Promise<boolean> {
@@ -79,6 +100,7 @@ export type Proposal = Schemas['ProposalView'];
 
 /** What the server refuses, by its code. */
 export const refusals: Record<string, string> = {
+	server_only: 'This is for a library with other people, on a server.',
 	step: 'This step is recognised by itself.',
 	unknown_guest_link: 'There is no such link any more.',
 	guest_parts: 'A link has 1 to 200 parts of works the ensemble plays, and ends within a year.',

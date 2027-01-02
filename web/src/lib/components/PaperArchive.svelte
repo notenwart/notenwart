@@ -6,6 +6,7 @@
 	import { notify } from '#lib/dialog.svelte.js';
 	import { t } from '#lib/i18n/index.svelte.js';
 	import { giveBack, lent, overdue } from '#lib/loans.js';
+	import { isLocal } from '#lib/session.svelte.js';
 	import LoanForm from './LoanForm.svelte';
 
 	interface Props {
@@ -21,7 +22,7 @@
 
 	$effect(() => {
 		void load(work);
-		api.GET('/notenwart/api/v1/people').then(({ data }) => (borrowers = data ?? []));
+		if (!isLocal()) api.GET('/notenwart/api/v1/people').then(({ data }) => (borrowers = data ?? []));
 	});
 
 	async function load(of = work) {

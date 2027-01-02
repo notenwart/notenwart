@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { i18n, locales, plural, setLocale, t, type Locale } from '#lib/i18n/index.svelte.js';
 	import { at, goto, page, start, view } from '#lib/router.svelte.js';
-	import { isStaff, loadSession, readsLibrary, session, signOut, watchNetwork } from '#lib/session.svelte.js';
+	import { isLocal, isStaff, loadSession, readsLibrary, session, signOut, watchNetwork } from '#lib/session.svelte.js';
 	import { nextTheme, setTheme, theme } from '#lib/theme.svelte.js';
 	import { libraryLogo } from '#lib/looks.js';
 	import { pictureOf } from '#lib/pictures.svelte.js';
@@ -31,7 +31,7 @@
 	const status = $derived(session.status);
 	const account = $derived(guest || session.offline ? undefined : status?.account.id);
 	$effect(() => {
-		if (account) return watchNotices();
+		if (account && !isLocal()) return watchNotices();
 	});
 	const waiting = $derived(
 		notices.unread ? plural(notices.unread, '{n} new notice', '{n} new notices') : t('Notices')
@@ -102,15 +102,15 @@
 					<a href={at('/ensembles')} aria-current={current('/ensembles')}>{t('Ensembles')}</a>
 					<a href={at('/instruments')} aria-current={current('/instruments')}>{t('Instruments')}</a>
 				{/if}
-				{#if isStaff()}
+				{#if isStaff() && !isLocal()}
 					<a href={at('/people')} aria-current={current('/people')}>{t('People')}</a>
 				{/if}
 				{#if role === 'admin'}
 					<a href={at('/settings')} aria-current={current('/settings')}>{t('Settings')}</a>
-					<a href={at('/system')} aria-current={current('/system')}>{t('System')}</a>
+					{#if !isLocal()}<a href={at('/system')} aria-current={current('/system')}>{t('System')}</a>{/if}
 				{/if}
 			</nav>
-			<div class="account">
+			{#if !isLocal()}<div class="account">
 				<a class="bell" href={at('/notices')} aria-current={current('/notices')} title={waiting} aria-label={waiting}>
 					<Icon name="bell" />{#if notices.unread}<span class="count">{notices.unread > 99 ? '99+' : notices.unread}</span>{/if}
 				</a>
@@ -119,7 +119,7 @@
 					{status.account.name}
 				</a>
 				<button class="link" onclick={signOut}>{t('Sign out')}</button>
-			</div>
+			</div>{/if}
 		</div>
 	{/if}
 	<select
@@ -146,7 +146,9 @@
 
 {#if session.offline && !guest}
 	<p class="offline" role="status">
-		{t('Without a connection. The parts kept on this device can be opened.')}
+		{isLocal()
+			? t('notenwart does not run any more. Start it again on this computer.')
+			: t('Without a connection. The parts kept on this device can be opened.')}
 		<button class="link" onclick={loadSession}>{t('Try again')}</button>
 	</p>
 {/if}
@@ -154,6 +156,9 @@
 <main>
 	{#if guest && view.component}
 		<view.component />
+	{:else if session.closed}
+		<h1>{t('This library is on this computer')}</h1>
+		<p>{t('It opens with a link that works once: from the app, or from where notenwart was started.')}</p>
 	{:else if session.error}
 		<p class="error">{session.error}</p>
 		<button onclick={loadSession}>{t('Try again')}</button>

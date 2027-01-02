@@ -8,7 +8,7 @@ let asked = false;
 
 /** The address of someone's picture, if there is one; the first call asks the server for all. */
 export function pictureOf(account: string): string | null {
-	if (!asked && session.status && !session.offline) {
+	if (!asked && session.status && !session.status.local && !session.offline) {
 		asked = true;
 		void load();
 	}

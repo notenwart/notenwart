@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Who is signed in and where they stand, shared by all pages.
-import { api, endSession, message, signIn, type Role, type Status } from './api/index.js';
+import { api, endSession, message, onClosed, openLocal, signIn, type Role, type Status } from './api/index.js';
 import { notify } from './dialog.svelte.js';
 import { t } from './i18n/index.svelte.js';
 import { sendAll } from './markings.svelte.js';
@@ -11,15 +11,28 @@ export const session = $state<{
 	error: string;
 	/** The server does not answer; what is shown is from this device. */
 	offline: boolean;
-}>({ status: null, error: '', offline: false });
+	/** notenwart runs on this device and wants one of its links. */
+	closed: boolean;
+}>({ status: null, error: '', offline: false, closed: false });
+
+onClosed(() => (session.closed = true));
+
+/** Whether this is a library on this device, for one person: without accounts, other people and what there is for them. */
+export function isLocal(): boolean {
+	return !!session.status?.local;
+}
+
+let opening: Promise<void> | undefined;
 
 export async function loadSession() {
 	try {
+		await (opening ??= openLocal());
 		const { data, error, response } = await api.GET('/notenwart/api/v1/status');
 		if (response.status >= 500) throw new Error('no answer');
 		session.offline = false;
+		if (response.ok) session.closed = false;
 		// First what another account left here goes.
-		if (data) await remember(data).catch(() => {});
+		if (data && !data.local) await remember(data).catch(() => {});
 		session.status = data ?? null;
 		// Without a session the browser is on its way to the sign-in page.
 		session.error = data || response.status === 401 ? '' : message(error);
