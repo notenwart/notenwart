@@ -44,10 +44,10 @@ pub(crate) fn on_device() -> Router<Service> {
 /// The library as a ZIP that is not encrypted, to be read in elsewhere or kept as a copy: `notenwart.json` and the files it
 /// names.
 #[utoipa::path(get, path = "/notenwart/api/v1/local/export", tag = "local",
-    responses((status = 200, content_type = "application/zip", body = Vec<u8>), (status = 401, body = Problem)))]
+    responses((status = 200, content_type = "application/octet-stream", body = Vec<u8>), (status = 401, body = Problem)))]
 pub(crate) async fn export_library(State(service): State<Service>, Asked(caller): Asked) -> Answer<Response> {
     let out = service.take_out(&caller).await?;
-    // Not `.zip`: Safari unpacks these and throws them away.
+    // Not said to be a ZIP, by name or type: Safari calls what has the type `.zip`, unpacks it and throws it away.
     let name = format!("{}.notenwart", out.name().replace(['/', '\\'], "-"));
     let (sender, receiver) = channel(4);
     tokio::task::spawn_blocking(move || {
@@ -60,7 +60,7 @@ pub(crate) async fn export_library(State(service): State<Service>, Asked(caller)
     });
     let pieces = unfold(receiver, async |mut receiver| receiver.recv().await.map(|piece| (piece, receiver)));
     let headers = [
-        (header::CONTENT_TYPE, "application/zip".to_owned()),
+        (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
         (header::CONTENT_DISPOSITION, format!("attachment; filename*=UTF-8''{}", encoded(&name))),
         (header::CACHE_CONTROL, "private, no-store".to_owned()),
     ];

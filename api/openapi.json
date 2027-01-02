@@ -2367,7 +2367,7 @@
         "responses": {
           "200": {
             "content": {
-              "application/zip": {
+              "application/octet-stream": {
                 "schema": {
                   "type": "array",
                   "items": {

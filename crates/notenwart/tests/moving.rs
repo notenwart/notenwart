@@ -61,6 +61,8 @@ async fn taken_out(client: &Client, token: &str) -> BTreeMap<String, Vec<u8>> {
     assert_eq!(status, StatusCode::OK);
     let named = headers["content-disposition"].to_str().unwrap();
     assert_eq!(named, "attachment; filename*=UTF-8''Mine.notenwart");
+    // Safari would name it after its type.
+    assert_eq!(headers["content-type"], "application/octet-stream");
     entries(&zip).unwrap().into_iter().map(|entry| (entry.name, entry.content)).collect()
 }
 
