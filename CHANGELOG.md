@@ -8,10 +8,20 @@ that section into the version's.
 
 ## [0.3.0] – 2027-01-02
 
-notenwart also runs on one computer, without a server. On aktujo 0.11.2 and kernoid 0.13.3, as 0.2.2. **Upgrading a server from 0.2.0
-or later:** make a backup, stop the old version and start the new one; nothing has to be set. After 0.2.2 the tables stay as they
-are, so 0.2.2 can be started on them again.
+notenwart also runs on one computer, without a server. On aktujo 0.11.2 and kernoid 0.13.3, as 0.2.2. An update is recommended to
+everyone with a server. **Upgrading a server from 0.2.0 or later:** make a backup, stop the old version and start the new one;
+nothing has to be set. After 0.2.2 the tables stay as they are, so 0.2.2 can be started on them again.
 
+- **Security:** on a server, access that was taken away could come back for a moment, in 0.2.0 to 0.2.2. Who deleted something,
+  took back a part or a place in an ensemble, or moved a file to another work just while notenwart brought aktujo's interface in
+  step with its tables, had the state before written there: whoever had been given the file could open it in aktujo's interface
+  until the next time, mostly a moment later, at worst until that worked again. notenwart's own pages did not show it. Nobody from
+  outside was given anything, and no guest.
+- **Security:** everyone with the role *leader* got more from the server's interface than notenwart shows them, in 0.2.0 to 0.2.2:
+  the pictures and addresses of all accounts of the organisation that have a picture, even without leading an ensemble, as long as
+  pictures are shown, which is the default. The library staff got those of accounts outside the library, too. Members and guests
+  got none of it. Now leaders get the pictures of those in the ensembles they lead, without addresses, and the staff those of
+  everyone in the library.
 - **On one computer, without a server:** `notenwart local` runs a library for one person, without Docker, PostgreSQL, settings or
   an account. It shows a link that opens the web app on this computer; nothing else gets an answer. Tables and files are encrypted,
   with the key in the key store of the system ([guide](https://notenwart.dev/guide/local/)).
@@ -23,7 +33,6 @@ are, so 0.2.2 can be started on them again.
 - **A library can move:** *Settings* → *Export the library* on one computer gives everything as one file, which is also the
   backup; *Import a library* reads it in on a server or another computer, into a library without works and ensembles.
 - The container image's tag `latest` is the newest release; it had stayed at 0.1.0.
-- Deleting a part, a file or a recording while the sharing is brought in step works as at any other time.
 - A server that loses its hold on the database, for instance because the disk is far too slow, ends with an error, no longer as if
   it had been told to stop. Under systemd set `Restart=on-failure` ([operations](https://notenwart.dev/operations/)).
 
